@@ -10,12 +10,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import goctin.source.ArticlePage;
+import goctin.source.FeedSync;
 import goctin.source.Subscriptions;
 import goctin.video.VideoService;
+import goctin.InvalidInputException;
 
 @Controller
 class ReaderController {
     private static final String ARTICLE_LIST = "reader/feed";
+
+    public record FilterGroup(String type, String label, List<String> phrases) {}
 
     // One mapping for navigation, paging and returning from state forms.
     private enum ArticleList {
@@ -54,14 +58,17 @@ class ReaderController {
 
     private final VideoService videos;
     private final ArticleReader reader;
+    private final FeedSync rss;
 
-    ReaderController(VideoService videos, ArticleReader reader, Subscriptions subscriptions, ReaderFeed feed, ReaderRules rules, ItemStates states) {
+    ReaderController(VideoService videos, ArticleReader reader, Subscriptions subscriptions, ReaderFeed feed,
+                     ReaderRules rules, ItemStates states, FeedSync rss) {
         this.subscriptions = subscriptions;
         this.videos = videos;
         this.reader = reader;
         this.feed = feed;
         this.rules = rules;
         this.states = states;
+        this.rss = rss;
     }
 
     @GetMapping("/items/{id}/body")
@@ -81,6 +88,7 @@ class ReaderController {
         model.addAttribute("videos", videos.recentVideos());
         model.addAttribute("selected", source);
         model.addAttribute("followedSources", subscriptions.followedTargets());
+        model.addAttribute("rssProgress", rss.status());
         return ArticleList.FEED.render(model);
     }
 
@@ -92,20 +100,49 @@ class ReaderController {
 
     @GetMapping("/filters")
     String filters(@RequestParam(defaultValue="0") int page, Model model) {
-        var selection=rules.rules();
-        model.addAttribute("include",rules.text(selection,"INCLUDE"));
-        model.addAttribute("exclude",rules.text(selection,"EXCLUDE"));
-        model.addAttribute("page",feed.page(page,null,true));
+        var selection = rules.rules();
+        var include = filterGroup("INCLUDE", "Muốn xem", selection);
+        var exclude = filterGroup("EXCLUDE", "Loại trừ", selection);
+        model.addAttribute("activeRules", !selection.isEmpty());
+        model.addAttribute("filterGroups", List.of(include, exclude));
+        model.addAttribute("include", model.containsAttribute("draftInclude")
+            ? model.getAttribute("draftInclude") : String.join("\n", include.phrases()));
+        model.addAttribute("exclude", model.containsAttribute("draftExclude")
+            ? model.getAttribute("draftExclude") : String.join("\n", exclude.phrases()));
+        model.addAttribute("page", feed.page(page, null, true));
         return "reader/filters";
+    }
+
+    private static FilterGroup filterGroup(String type, String label, List<ReaderRules.Rule> selection) {
+        return new FilterGroup(type, label, selection.stream().filter(rule -> rule.type().equals(type))
+            .map(ReaderRules.Rule::phrase).toList());
     }
 
     @PostMapping("/filters")
     String filters(@RequestParam(defaultValue="") String include,@RequestParam(defaultValue="") String exclude,
                    RedirectAttributes redirect) {
         try {
-            rules.replace(include,exclude);
+            rules.replace(include, exclude);
+            redirect.addFlashAttribute("filterStatus", include.isBlank() && exclude.isBlank()
+                ? "Đã tắt bộ lọc từ khóa." : "Đã lưu và áp dụng bộ lọc từ khóa.");
         } catch (ReaderRules.InvalidRules e) {
             redirect.addFlashAttribute("notice", e.getMessage() + " Bộ lọc trước đó vẫn được giữ.");
+            if (include.length() <= ReaderRules.MAX_LIST_LENGTH && exclude.length() <= ReaderRules.MAX_LIST_LENGTH) {
+                redirect.addFlashAttribute("draftInclude", include);
+                redirect.addFlashAttribute("draftExclude", exclude);
+            }
+        }
+        return "redirect:/filters";
+    }
+
+    @PostMapping("/filters/remove")
+    String removeFilter(@RequestParam(defaultValue = "") String type,
+                        @RequestParam(defaultValue = "") String phrase, RedirectAttributes redirect) {
+        try {
+            redirect.addFlashAttribute("filterStatus", rules.remove(type, phrase)
+                ? "Đã bỏ từ khóa khỏi bộ lọc." : "Từ khóa không còn trong bộ lọc.");
+        } catch (InvalidInputException ex) {
+            redirect.addFlashAttribute("notice", "Từ khóa cần bỏ không hợp lệ. Bộ lọc trước đó vẫn được giữ.");
         }
         return "redirect:/filters";
     }

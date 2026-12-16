@@ -49,6 +49,8 @@ class DemoReadingWorkflowTest {
         var list = get("/sources");
         assertThat(Jsoup.parse(list).select("article")).hasSize(2);
         assertThat(list).contains("Dữ liệu mô phỏng").doesNotContain("VnExpress");
+        assertThat(Jsoup.parse(list).select("form[action=/sources/auto-refresh]")).isEmpty();
+        assertThat(post("/sources/auto-refresh", "minutes=10", true)).isEqualTo(400);
         assertThat(get("/")).contains("Chưa có bài");
         assertThat(post("/sources/" + technology.getId() + "/follow", "following=true", false)).isEqualTo(403);
         assertThat(post("/sources/99999/follow", "following=true", true)).isEqualTo(404);
@@ -108,10 +110,22 @@ class DemoReadingWorkflowTest {
 
         try {
             assertThat(post("/sources/sync", "background=true", false)).isEqualTo(403);
-            assertThat(post("/sources/sync", "background=true", true)).isEqualTo(302);
+            assertThat(post("/sources/refresh-home", "", false)).isEqualTo(403);
+            var refresh = Jsoup.parse(get("/?q=JAVA&source=" + technology.getId()))
+                .selectFirst("form[action=/sources/refresh-home]");
+            assertThat(refresh).isNotNull();
+            assertThat(refresh.text()).contains("Cập nhật RSS ngay");
+            var started = submit("/sources/refresh-home", "q=JAVA&source=" + technology.getId(), true);
+            assertThat(started.statusCode()).isEqualTo(302);
+            var location = URI.create(started.headers().firstValue("Location").orElseThrow());
+            assertThat(location.getPath()).isEqualTo("/");
+            assertThat(location.getQuery()).contains("q=JAVA", "source=" + technology.getId());
             assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
             assertThat(get("/sources/progress")).contains("\"running\":true", "Công nghệ");
             assertThat(Jsoup.parse(get("/sources")).select("[data-sync-running=true]")).hasSize(1);
+            var loading = Jsoup.parse(get("/"));
+            assertThat(loading.select("[data-sync-running=true]")).hasSize(1);
+            assertThat(loading.select("form[action=/sources/refresh-home] button[disabled]")).hasSize(1);
             assertThat(feedSync.sync(null)).contains("Đang có lượt đồng bộ");
             follow(home, false);
         } finally {
@@ -122,6 +136,7 @@ class DemoReadingWorkflowTest {
         while (feedSync.status().running() && System.nanoTime() < deadline) Thread.sleep(25);
         assertThat(feedSync.status().running()).isFalse();
         assertThat(get("/sources/progress")).contains("\"running\":false", "Bỏ qua 1 nguồn đã bỏ theo dõi");
+        assertThat(get("/")).contains("Bỏ qua 1 nguồn đã bỏ theo dõi");
         assertThat(sources.findById(home.getId()).orElseThrow().getLastSuccess()).isEqualTo(homeBefore);
         doCallRealMethod().when(reader).fetch(argThat(e -> e != null && e.key().equals("demo-technology")));
         follow(home, true);
@@ -130,7 +145,13 @@ class DemoReadingWorkflowTest {
     private void verifyRulesStatesSessionsAndVideo(SourceTarget technology, SourceTarget home) throws Exception {
         follow(technology, true);
         follow(home, true);
+        assertThat(Jsoup.parse(get("/filters")).select("#active-filters[data-active=false]")).hasSize(1);
         assertThat(post("/filters", "include=JAVA&exclude=" + encode("khuyến mãi"), true)).isEqualTo(302);
+        var storedFilters = Jsoup.parse(get("/filters"));
+        assertThat(storedFilters.select("#active-filters[data-active=true]").text()).contains("Đang áp dụng");
+        assertThat(storedFilters.select("[data-filter-group=INCLUDE] button").eachAttr("value")).containsExactly("JAVA");
+        assertThat(storedFilters.select("[data-filter-group=EXCLUDE] button").eachAttr("value")).containsExactly("khuyến mãi");
+        assertThat(storedFilters.select(".notice[role=status]").text()).contains("Đã lưu và áp dụng bộ lọc");
         var filtered = Jsoup.parse(get("/")).select("article");
         assertThat(filtered).hasSize(1);
         assertThat(filtered.first().text()).contains("Thực hành Java với dữ liệu RSS", "Tiêu đề khớp");
@@ -138,9 +159,25 @@ class DemoReadingWorkflowTest {
         assertThat(preview).hasSize(4);
         assertThat(preview.select("[data-retained=false]").eachText()).anyMatch(t -> t.contains("khớp từ loại trừ"));
         var id = filtered.first().attr("data-item-id");
-        assertThat(post("/filters", "include=" + "x".repeat(121), true)).isEqualTo(302);
-        assertThat(get("/filters")).contains("Bộ lọc trước đó vẫn được giữ.");
+        var tooLong = "x".repeat(121);
+        assertThat(post("/filters", "include=" + tooLong, true)).isEqualTo(302);
+        var invalid = Jsoup.parse(get("/filters"));
+        assertThat(invalid.select("[role=alert]").text()).contains("Bộ lọc trước đó vẫn được giữ.");
+        assertThat(invalid.select("#include").val()).isEqualTo(tooLong);
+        assertThat(invalid.select("[data-filter-group=INCLUDE] button").eachAttr("value")).containsExactly("JAVA");
+        assertThat(invalid.select("[data-filter-group=EXCLUDE] button").eachAttr("value")).containsExactly("khuyến mãi");
         assertThat(Jsoup.parse(get("/")).select("article").eachAttr("data-item-id")).containsExactly(id);
+        assertThat(post("/filters/remove", "type=EXCLUDE&phrase=" + encode("khuyến mãi"), false)).isEqualTo(403);
+        assertThat(post("/filters/remove", "type=BAD&phrase=JAVA", true)).isEqualTo(302);
+        assertThat(get("/filters")).contains("Từ khóa cần bỏ không hợp lệ.");
+        assertThat(post("/filters/remove", "type=EXCLUDE&phrase=" + encode("KHUYẾN MÃI"), true)).isEqualTo(302);
+        var removed = Jsoup.parse(get("/filters"));
+        assertThat(removed.select(".notice[role=status]").text()).contains("Đã bỏ từ khóa");
+        assertThat(removed.select("[data-filter-group=INCLUDE] button").eachAttr("value")).containsExactly("JAVA");
+        assertThat(removed.select("[data-filter-group=EXCLUDE] button")).isEmpty();
+        assertThat(Jsoup.parse(get("/")).select("article[data-item-id]").text()).contains("Khuyến mãi khóa Java");
+        assertThat(post("/filters", "include=JAVA&exclude=" + encode("khuyến mãi"), true)).isEqualTo(302);
+        assertThat(get("/filters")).contains("Đã lưu và áp dụng bộ lọc từ khóa.");
         var search = Jsoup.parse(get("/?q=THUC+HANH&source=" + technology.getId()));
         assertThat(search.select("article[data-item-id]").eachAttr("data-item-id")).containsExactly(id);
         assertThat(search.select("article form input[name=view]").eachAttr("value")).containsOnly("feed");
@@ -171,6 +208,9 @@ class DemoReadingWorkflowTest {
         follow(technology, true);
         follow(home, true);
         assertThat(post("/filters", "", true)).isEqualTo(302);
+        var disabled = Jsoup.parse(get("/filters"));
+        assertThat(disabled.select("#active-filters[data-active=false]").text()).contains("Chưa bật");
+        assertThat(disabled.select(".notice[role=status]").text()).contains("Đã tắt bộ lọc từ khóa.");
         assertThat(get("/sessions")).contains("Bắt đầu phiên");
         assertThat(post("/sessions", "size=5", true)).isEqualTo(302);
         long session = sessions.active().orElseThrow();

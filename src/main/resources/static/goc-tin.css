@@ -248,6 +248,7 @@ details p { margin-top: 6px; overflow-wrap: anywhere; }
 .modes button[aria-pressed=false] { background: transparent; border-color: transparent; color: var(--green); }
 .modes button[aria-pressed=false]:hover { background: var(--surface); }
 #keywords [aria-pressed=true] { background: var(--green); color: white; }
+.stored-keyword { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
 .reader-layout:not(.reader-layout--single) {
   grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
   grid-template-areas: "side videos" "stories videos";

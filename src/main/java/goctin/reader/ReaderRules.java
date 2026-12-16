@@ -7,9 +7,12 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import goctin.content.ContentItem;
+import goctin.InvalidInputException;
 
 @Service
 public class ReaderRules {
+    static final int MAX_LIST_LENGTH = 8_000;
+    private static final int MAX_PHRASE_LENGTH = 120;
     private final ReaderRuleRepository repository;
     private final ReaderProfileRepository profiles;
 
@@ -40,12 +43,22 @@ public class ReaderRules {
         repository.insert("EXCLUDE", bad);
     }
 
+    @Transactional
+    public boolean remove(String type, String phrase) {
+        if ((!"INCLUDE".equals(type) && !"EXCLUDE".equals(type)) || phrase == null
+                || phrase.isBlank() || phrase.length() > MAX_PHRASE_LENGTH) throw new InvalidInputException();
+        var normalized = normal(phrase.strip());
+        if (normalized.length() > MAX_PHRASE_LENGTH) throw new InvalidInputException();
+        profiles.lockLocal();
+        return repository.remove(type, normalized);
+    }
+
     private LinkedHashMap<String,String> parse(String input) {
-        if (input.length() > 8_000) throw invalid();
+        if (input.length() > MAX_LIST_LENGTH) throw invalid();
         var phrases = new LinkedHashMap<String,String>();
         input.lines().map(String::strip).filter(s -> !s.isEmpty()).forEach(s -> {
             var normalized = normal(s);
-            if (normalized.length() > 120 || s.length() > 120) throw invalid();
+            if (normalized.length() > MAX_PHRASE_LENGTH || s.length() > MAX_PHRASE_LENGTH) throw invalid();
             phrases.putIfAbsent(normalized, s);
         });
         if (phrases.size() > 50) throw invalid();

@@ -7,10 +7,38 @@
 <header th:replace="~{fragments/site-shell :: nav('filters')}"></header>
 <main class="shell">
   <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
-  <div class="page-intro"><h1>Bộ lọc</h1><p>Chọn những chủ đề bạn muốn thấy trong Bản tin.</p></div>
+  <div class="page-intro"><h1>Bộ lọc</h1><p>Chọn từ khóa muốn xem hoặc loại trừ trong Bản tin.</p></div>
+  <p th:if="${filterStatus}" class="notice" role="status" th:text="${filterStatus}"></p>
   <p th:if="${notice}" class="notice" role="alert" th:text="${notice}"></p>
   <div class="split-layout">
-    <form class="panel stack filter-form" method="post" th:action="@{/filters}">
+    <div class="stack">
+      <section id="active-filters" class="panel stack" aria-labelledby="active-filters-heading" th:attr="data-active=${activeRules}">
+        <div class="section-label">
+          <h2 id="active-filters-heading">Từ khóa đã lưu</h2>
+          <span class="tag" th:classappend="${activeRules} ? 'tag--ok'"
+                th:text="${activeRules ? 'Đang áp dụng' : 'Chưa bật'}"></span>
+        </div>
+        <p th:unless="${activeRules}" class="muted">Chưa có từ khóa. Bản tin hiển thị theo các nguồn đang theo dõi.</p>
+        <div th:each="group : ${filterGroups}">
+          <h3 th:text="${group.label}"></h3>
+          <p class="muted" th:if="${group.phrases.empty}">Không có từ khóa.</p>
+          <form th:unless="${group.phrases.empty}" class="actions" method="post" th:action="@{/filters/remove}"
+                th:attr="data-filter-group=${group.type},aria-label=${group.label}">
+            <input type="hidden" name="type" th:value="${group.type}">
+            <button class="button--ghost button--small stored-keyword" type="submit" name="phrase"
+                    th:each="phrase : ${group.phrases}" th:value="${phrase}"
+                    th:attr="aria-label=${'Bỏ từ khóa ' + phrase + ' khỏi ' + group.label}">
+              <span th:text="${phrase}"></span><span aria-hidden="true">×</span>
+            </button>
+          </form>
+        </div>
+        <p th:if="${activeRules}" class="muted">Nút × bỏ từ khóa đã lưu ngay. Hãy lưu bản nháp bên dưới trước nếu muốn giữ các thay đổi đang nhập.</p>
+      </section>
+    <form class="panel stack filter-form" method="post" th:action="@{/filters}" aria-labelledby="edit-filters-heading"
+          th:attr="data-unsaved-draft=${draftInclude != null}">
+      <h2 id="edit-filters-heading">Chỉnh bộ lọc</h2>
+      <p class="muted" id="filter-draft-status" role="status"
+         th:text="${draftInclude != null ? 'Bản nháp chưa được lưu. Sửa lỗi rồi bấm Lưu và xem thử.' : 'Chọn gợi ý hoặc nhập từ khóa, sau đó bấm Lưu và xem thử để áp dụng.'}"></p>
       <div id="suggestions" class="stack" hidden>
         <div class="field"><label for="topic">Gợi ý theo chủ đề</label><select id="topic"></select></div>
         <div class="field"><label for="destination">Thêm vào</label>
@@ -27,8 +55,9 @@
       </div>
       <div><button>Lưu và xem thử</button></div>
     </form>
+    </div>
     <section aria-labelledby="preview-heading">
-      <div class="section-label"><h2 id="preview-heading">Xem thử</h2></div>
+      <div class="section-label"><h2 id="preview-heading">Xem thử từ khóa đã lưu</h2></div>
       <div class="empty" th:if="${page.empty}">
         <h3>Chưa có bài từ các nguồn đang theo dõi</h3>
         <a class="button button--light" th:href="@{/sources}">Chọn nguồn và đồng bộ</a>

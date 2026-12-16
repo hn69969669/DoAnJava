@@ -28,7 +28,7 @@ GitHub chứa mã nguồn, không kèm JDK, JAR đã build hay thư viện dữ 
 
 ## Dùng nội dung thật
 
-1. **Bản tin:** chọn **Theo dõi 4 báo và tải tin** để thử VnExpress, Thanh Niên, Dân trí và Nhân Dân. Có thể chọn nguồn riêng trong **Nguồn**. Các nguồn đang theo dõi được kiểm tra khoảng 30 phút một lần khi ứng dụng đang mở; cũng có thể bấm đồng bộ ngay.
+1. **Bản tin:** chọn **Theo dõi 4 báo và tải tin** để thử VnExpress, Thanh Niên, Dân trí và Nhân Dân. Sau đó bấm **Cập nhật RSS ngay** để làm mới các báo đang theo dõi. Vào **Nguồn** để chọn báo và đổi chu kỳ tự động hoặc tắt. Lịch chỉ chạy khi ứng dụng đang mở. Trong **Bộ lọc**, danh sách từ khóa đã lưu hiển thị riêng, không lẫn với phần đang chỉnh.
 2. **Video:** chọn **Khóa API YouTube** để lưu khóa của dự án đã bật YouTube Data API v3, rồi thêm Channel ID công khai bắt đầu bằng `UC`. Muốn đồng bộ danh sách kênh đã đăng ký trong tài khoản Google cần thiết lập OAuth chỉ đọc riêng; API key không cấp quyền đó.
 3. **Lịch sử:** mở lại bài và video theo ngày trên cùng trình duyệt, địa chỉ/cổng, chế độ và thư viện. Lịch sử không nằm trong gói sao lưu H2. Dùng nút **Giao diện** để chọn sáng, tối, giấy ấm hoặc theo hệ thống.
 

@@ -24,6 +24,11 @@ class ReaderRuleRepository {
         jdbc.sql("delete from filter_rule where profile_id=1").update();
     }
 
+    boolean remove(String type, String normalized) {
+        return jdbc.sql("delete from filter_rule where profile_id=1 and rule_type=:type and normalized=:norm")
+            .param("type", type).param("norm", normalized).update() == 1;
+    }
+
     void insert(String type, Map<String, String> phrases) {
         phrases.forEach((normalized, phrase) -> jdbc.sql(
                 "insert into filter_rule (profile_id,rule_type,phrase,normalized) values (1,:type,:phrase,:norm)")

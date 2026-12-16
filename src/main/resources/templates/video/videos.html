@@ -31,6 +31,31 @@
         <p class="muted" th:if="${enabled and keyEditable}">Đã lưu khóa trên máy này. Kết quả đồng bộ sẽ cho biết khóa có dùng được không.</p>
         <p class="muted" th:if="${enabled and !keyEditable}">Đang dùng khóa từ cấu hình chạy. Không thể đổi hoặc xóa khóa đó tại đây.</p>
         <p class="muted" th:if="${!enabled and !keyEditable}">Chưa có khóa để đồng bộ. Không thể lưu khóa trong cấu hình chạy này.</p>
+        <details id="youtube-key-setup">
+          <summary>Cách tạo và giới hạn khóa API</summary>
+          <ol>
+            <li>Mở <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a>.
+              Dùng bộ chọn dự án ở đầu trang để chọn dự án bạn có quyền quản lý. Nếu chưa có, chọn
+              <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">New project</a>,
+              nhập tên và bấm <strong>Create</strong>. Chuyển sang đúng dự án trước khi làm tiếp.</li>
+            <li>Mở <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">YouTube Data API v3</a>
+              trong <strong>APIs &amp; Services → Library</strong> rồi bấm <strong>Enable</strong>.
+              Nếu đã bật, tiếp tục ở cùng dự án.</li>
+            <li>Vào <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">APIs &amp; Services → Credentials</a>,
+              chọn <strong>Create credentials → API key</strong>. Ở <strong>API restrictions</strong>,
+              chọn <strong>Restrict key</strong> và chỉ chọn <strong>YouTube Data API v3</strong>.
+              Nếu khóa đã có, mở khóa đó để sửa giới hạn tương tự rồi lưu.</li>
+            <li>Quay lại Góc Tin, dán khóa vào ô bên dưới và bấm <strong>Lưu khóa</strong>
+              (hoặc <strong>Thay khóa</strong>). Nhập <strong>Channel ID công khai</strong>
+              bắt đầu bằng <code>UC</code> và bấm <strong>Đồng bộ kênh</strong>.
+              Chỉ bước đồng bộ mới thử khóa với Google.</li>
+          </ol>
+          <p>Chỉ dán khóa trong Góc Tin trên máy bạn, không gửi qua chat, ảnh chụp, tài liệu nhóm hoặc Git.
+            Nếu đồng bộ lỗi, kiểm tra dự án đã bật API, giới hạn khóa và quota.</p>
+          <p>Khóa này dùng cho kênh công khai. Để đọc danh sách <strong>kênh bạn đã đăng ký</strong> trong mục
+            <strong>Dành cho bạn</strong>, cần <a href="https://developers.google.com/youtube/data/reference/rest/v3/subscriptions/list" target="_blank" rel="noopener noreferrer">OAuth chỉ đọc theo tài khoản</a> riêng.
+            Tham khảo <a href="https://docs.cloud.google.com/docs/authentication/api-keys" target="_blank" rel="noopener noreferrer">hướng dẫn quản lý khóa của Google</a>.</p>
+        </details>
         <form class="stack" th:if="${keyEditable}" method="post" th:action="@{/videos/api-key}">
           <div class="field">
             <label for="youtube-api-key" th:text="${enabled ? 'Nhập khóa thay thế' : 'Nhập khóa API'}">Nhập khóa API</label>

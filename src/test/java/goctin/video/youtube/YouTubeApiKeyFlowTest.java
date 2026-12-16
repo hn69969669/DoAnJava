@@ -59,6 +59,21 @@ class YouTubeApiKeyFlowTest {
     }
 
     @Test
+    void showsOfficialKeyInstructionsBeforeTheKeyForm() throws Exception {
+        var view = Jsoup.parse(get("/videos"));
+        var guide = view.selectFirst("#youtube-credentials > details#youtube-key-setup");
+        assertThat(guide).isNotNull();
+        assertThat(guide.select("ol > li")).hasSize(4);
+        assertThat(guide.select("a[href]").eachAttr("href")).contains(
+            "https://console.cloud.google.com/projectcreate",
+            "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+            "https://console.cloud.google.com/apis/credentials",
+            "https://docs.cloud.google.com/docs/authentication/api-keys");
+        assertThat(view.select("#youtube-key-setup + form[action='/videos/api-key']")).hasSize(1);
+        assertThat(guide.text()).contains("OAuth", "YouTube Data API v3");
+    }
+
+    @Test
     void nonDemoStartupUsesTheFourConfiguredPublisherFeeds() throws Exception {
         assertThat(catalog.rss()).extracting(FeedCatalog.Entry::key)
             .containsExactly("vnexpress-technology", "thanhnien-technology", "dantri-technology", "nhandan-technology");

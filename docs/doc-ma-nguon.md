@@ -1,6 +1,6 @@
 # Đọc mã nguồn Góc Tin
 
-Mục tiêu của tài liệu này là đi từ thao tác trên màn hình đến đoạn Java và dữ liệu tương ứng. Nên [mở ứng dụng](../README.md#mở-và-dùng-ngay) trước khi đọc mã. Nếu không có Internet, dùng [chế độ mẫu](chay-goc-tin.md#5-chế-độ-mẫu-để-học-hoặc-trình-diễn-không-mạng).
+Mục tiêu của tài liệu này là đi từ thao tác trên màn hình đến đoạn Java và dữ liệu tương ứng. Nên [mở ứng dụng](../README.md#chạy-từ-mã-nguồn) trước khi đọc mã. Nếu không có Internet, dùng [chế độ mẫu](chay-goc-tin.md#5-chế-độ-mẫu-để-học-hoặc-trình-diễn-không-mạng).
 
 ## 1. Cấu trúc và công nghệ
 

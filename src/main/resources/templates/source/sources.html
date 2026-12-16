@@ -23,13 +23,24 @@
       <button th:disabled="${followed.empty or progress.running}">Đồng bộ các nguồn theo dõi</button>
     </form>
   </div>
-  <p th:if="${automaticSyncInterval != null}" class="muted">
-    Góc Tin kiểm tra các báo đang theo dõi mỗi <span th:text="${automaticSyncInterval}"></span> khi ứng dụng mở.
-    Bạn có thể đồng bộ ngay, không cần đợi.
-  </p>
   <p th:if="${notice}" class="notice" role="status" th:text="${notice}"></p>
   <p th:if="${progress.running or (notice == null and !progress.message.isEmpty())}" class="notice" role="status"
      th:attr="data-sync-running=${progress.running},data-sync-url=@{/sources/progress}" th:text="${progress.message}"></p>
+  <section th:if="${refreshOptions != null}" id="rss-auto" aria-labelledby="rss-auto-heading">
+    <div class="section-label"><h2 id="rss-auto-heading">Cập nhật RSS tự động</h2></div>
+    <form class="panel stack" method="post" th:action="@{/sources/auto-refresh}">
+      <div class="field">
+        <label for="rss-minutes">Chu kỳ tải các báo đang theo dõi</label>
+        <select id="rss-minutes" name="minutes" aria-describedby="rss-auto-help">
+          <option th:if="${refreshMinutes == -1}" disabled selected th:text="${refreshLabel}"></option>
+          <option th:each="option : ${refreshOptions}" th:value="${option}" th:selected="${option == refreshMinutes}"
+                  th:text="${option == 0 ? 'Tắt' : option + ' phút'}"></option>
+        </select>
+      </div>
+      <p id="rss-auto-help" class="muted">Chỉ tự tải khi Góc Tin đang mở. Bạn vẫn có thể cập nhật ngay trong Bản tin.</p>
+      <div><button type="submit" class="button--light">Lưu chu kỳ</button></div>
+    </form>
+  </section>
   <div class="section-label"><h2>Danh mục nguồn</h2><span class="muted" th:text="${followed.size() + ' đang theo dõi'}"></span></div>
   <div class="card-grid card-grid--sources">
     <article class="panel source-card" th:each="source : ${sources}" th:attr="data-source-id=${source.id}" th:with="has=${followed.contains(source.id)}">

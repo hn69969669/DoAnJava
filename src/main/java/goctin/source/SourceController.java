@@ -1,8 +1,6 @@
 package goctin.source;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
+import java.io.IOException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -13,26 +11,23 @@ class SourceController {
     private final CatalogService catalog;
     private final Subscriptions subscriptions;
     private final FeedSync sync;
-    private final boolean automaticSync;
-    private final long syncPeriodSeconds;
+    private final RssRefreshSettings refreshSettings;
 
     SourceController(CatalogService catalog, Subscriptions subscriptions, FeedSync sync,
-                     Environment environment,
-                     @Value("${app.sync.scheduled-enabled:false}") boolean scheduled,
-                     @Value("${app.sync.interval-ms:1800000}") long intervalMs) {
+                     RssRefreshSettings refreshSettings) {
         this.catalog = catalog;
         this.subscriptions = subscriptions;
         this.sync = sync;
-        this.automaticSync = scheduled && environment.acceptsProfiles(Profiles.of("!demo & !test"));
-        this.syncPeriodSeconds = Math.max(1, intervalMs / 1000);
+        this.refreshSettings = refreshSettings;
     }
 
     @GetMapping("/sources")
     String sources(Model model) {
         model.addAttribute("progress", sync.status());
-        if (automaticSync) {
-            String interval = syncPeriodSeconds % 60 == 0 ? (syncPeriodSeconds / 60) + " phút" : syncPeriodSeconds + " giây";
-            model.addAttribute("automaticSyncInterval", interval);
+        if (refreshSettings.enabled()) {
+            model.addAttribute("refreshMinutes", refreshSettings.selectedMinutes());
+            model.addAttribute("refreshOptions", RssRefreshSettings.CHOICES);
+            model.addAttribute("refreshLabel", refreshSettings.label());
         }
         model.addAttribute("sources", catalog.targets());
         model.addAttribute("followed", subscriptions.followed());
@@ -59,5 +54,28 @@ class SourceController {
         String notice = background ? sync.start(id) : sync.sync(id);
         if (!notice.isEmpty()) redirect.addFlashAttribute("notice", notice);
         return "redirect:/sources";
+    }
+
+    @PostMapping("/sources/refresh-home")
+    String refreshHome(@RequestParam(required = false) Long source, @RequestParam(defaultValue = "") String q,
+                       RedirectAttributes redirect) {
+        String notice = sync.start(null);
+        if (!notice.isEmpty()) redirect.addFlashAttribute("notice", notice);
+        if (source != null && subscriptions.followed().contains(source)) redirect.addAttribute("source", source);
+        q = q.strip();
+        if (!q.isEmpty() && q.length() <= 120) redirect.addAttribute("q", q);
+        return "redirect:/";
+    }
+
+    @PostMapping("/sources/auto-refresh")
+    String autoRefresh(@RequestParam int minutes, RedirectAttributes redirect) {
+        try {
+            refreshSettings.select(minutes);
+            redirect.addFlashAttribute("notice", minutes == 0 ? "Đã tắt đồng bộ RSS tự động."
+                : "Đã lưu chu kỳ đồng bộ RSS: " + minutes + " phút.");
+        } catch (IOException e) {
+            redirect.addFlashAttribute("notice", "Không lưu được chu kỳ RSS. Cài đặt trước vẫn được giữ.");
+        }
+        return "redirect:/sources#rss-auto";
     }
 }

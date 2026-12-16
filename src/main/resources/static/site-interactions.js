@@ -130,12 +130,21 @@
     const topic = $('#topic');
     const target = $('#destination');
     const chips = $('#keywords');
-    const normalize = s => s.trim().normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+    const fields = [$('#include'), $('#exclude')];
+    const draft = $('#filter-draft-status');
+    const initialHint = draft.textContent;
+    const normalize = s => s.trim().toLowerCase().normalize('NFC');
     options(topic, Object.keys(topics));
     $('#suggestions').hidden = false;
     function highlight() {
       const terms = $('#' + target.value).value.split('\n').map(normalize);
       for (const chip of chips.children) chip.setAttribute('aria-pressed', terms.includes(normalize(chip.textContent)));
+    }
+    function edit() {
+      highlight();
+      const text = fields.some(field => field.value !== field.defaultValue)
+        ? 'Có thay đổi chưa lưu. Bấm Lưu và xem thử để áp dụng.' : initialHint;
+      if (draft.textContent !== text) draft.textContent = text;
     }
     function render() {
       chips.replaceChildren();
@@ -150,14 +159,15 @@
           } else {
             input.value = input.value.replace(/\n*$/, '') + (input.value.trim() ? '\n' : '') + word;
           }
-          highlight();
+          edit();
         };
         chips.append(chip);
       }
       highlight();
     }
     topic.onchange = render;
-    target.onchange = $('#include').oninput = $('#exclude').oninput = highlight;
+    target.onchange = highlight;
+    for (const field of fields) field.oninput = edit;
     render();
   }
 

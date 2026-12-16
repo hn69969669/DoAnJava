@@ -5,7 +5,8 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title th:text="${heading + ' · Góc Tin'}">Bản tin · Góc Tin</title>
 <link rel="stylesheet" th:href="@{/goc-tin.css}">
-<link rel="stylesheet" th:href="@{/appearance.css}"></head>
+<link rel="stylesheet" th:href="@{/appearance.css}">
+<script th:if="${isFeed}" defer th:src="@{/source-sync.js}"></script></head>
 <body>
 <header th:replace="~{fragments/site-shell :: nav(${view})}"></header>
 <main class="shell">
@@ -14,12 +15,20 @@
   <section class="feed-head" th:if="${isFeed}">
     <h1 th:text="${heading}">Bản tin</h1>
     <form th:replace="~{fragments/video :: search}"></form>
+    <form th:unless="${followedSources.empty}" method="post" th:action="@{/sources/refresh-home}">
+      <input type="hidden" name="source" th:if="${selected != null}" th:value="${selected}">
+      <input type="hidden" name="q" th:if="${hasQuery}" th:value="${q}">
+      <button type="submit" class="button--light" th:disabled="${rssProgress.running}">Cập nhật RSS ngay</button>
+    </form>
     <div class="modes" role="group" aria-label="Chế độ bản tin">
       <button data-mode="both" aria-pressed="true">Kết hợp</button>
       <button data-mode="read" aria-pressed="false">Chỉ đọc</button>
       <button data-mode="watch" aria-pressed="false">Chỉ xem</button>
     </div>
   </section>
+  <p th:if="${isFeed and (rssProgress.running or (notice == null and !rssProgress.message.isEmpty()))}"
+     class="notice" role="status" th:attr="data-sync-running=${rssProgress.running},data-sync-url=@{/sources/progress}"
+     th:text="${rssProgress.message}"></p>
   <div class="page-intro" th:if="${isSaved}">
     <h1 th:text="${heading}">Đọc sau</h1>
     <p>Các bài bạn đã lưu để quay lại đọc.</p>
