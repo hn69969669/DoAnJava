@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sao lưu · Góc Tin</title><link rel="stylesheet" th:href="@{/goc-tin.css}">
+<link rel="stylesheet" th:href="@{/appearance.css}"></head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav('backup')}"></header>
+<main class="shell stack">
+  <h1>Sao lưu và khôi phục</h1>
+  <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
+  <section class="panel stack">
+    <h2>Xuất bản sao</h2>
+    <p>Lưu bài RSS, nguồn theo dõi, bộ lọc, trạng thái đọc và phiên đọc. Với YouTube, gói giữ mã kênh để đồng bộ lại.</p>
+    <p>ZIP không mã hóa. Chỉ mở bản sao bạn tin cậy. Giới hạn dữ liệu trước khi nén là 16 MiB.</p>
+    <div><a class="button" th:href="@{/backup/export}">Tải bản sao ZIP</a></div>
+  </section>
+  <section class="panel stack">
+    <h2>Khôi phục để kiểm tra</h2>
+    <p>Chọn gói Góc Tin cùng chế độ với ứng dụng. Kết quả được ghi vào một DB H2 riêng.</p>
+    <form class="stack" method="post" enctype="multipart/form-data" th:action="@{/backup/import}">
+      <label for="archive">Tệp sao lưu ZIP</label>
+      <input id="archive" name="archive" type="file" accept=".zip,application/zip" required>
+      <div><button>Kiểm tra và khôi phục</button></div>
+    </form>
+    <p th:if="${error}" class="notice" role="alert" th:text="${error}"></p>
+    <div th:if="${missingSourceCount != null and missingSourceCount > 0}" class="notice" role="status" id="restore-source-warning">
+      <p><strong th:text="${missingSourceCount + ' nguồn RSS trong bản sao không có trong danh mục hiện tại.'}"></strong></p>
+      <ul><li th:each="key : ${missingSourceKeys}"><code style="overflow-wrap:anywhere" th:text="${key}"></code></li></ul>
+      <p th:if="${missingSourceCount > missingSourceKeys.size()}"
+         th:text="${'Còn ' + (missingSourceCount - missingSourceKeys.size()) + ' nguồn khác.'}"></p>
+      <p>Dữ liệu vẫn được giữ. Không thể đồng bộ các nguồn này. Bài chỉ thuộc các nguồn này không xuất hiện trong Bản tin hoặc phiên đọc mới. Bài đã lưu và còn khả dụng vẫn hiện ở Đọc sau.</p>
+    </div>
+    <div th:if="${databaseUrl}" class="notice" role="status">
+      <p>Đã tạo DB thử. Dùng các tham số dưới đây khi chạy JAR trên cổng khác.</p>
+      <code th:text="${demo ? '--spring.profiles.active=demo' : '--spring.profiles.active=default'}"></code>
+      <code>--app.sync.scheduled-enabled=false</code>
+      <code>--GOCTIN_YOUTUBE_SYNC_ENABLED=false</code>
+      <code style="overflow-wrap:anywhere" th:text="${'--spring.datasource.url=' + databaseUrl}"></code>
+      <p>Đặt toàn bộ tham số --spring.datasource.url trong dấu ngoặc kép. Kiểm tra nguồn, bộ lọc, bài đã lưu và phiên đọc trước khi chuyển sang DB mới. DB cũ vẫn ở vị trí ban đầu.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

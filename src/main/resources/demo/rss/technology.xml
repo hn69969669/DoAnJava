@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Góc Tin – dữ liệu công nghệ giả lập</title>
+    <link>https://news.example.org/technology</link>
+    <description>Fixture do nhóm tự tạo, không phải bài báo thật.</description>
+    <item>
+      <title>Thực hành Java với dữ liệu RSS</title>
+      <link>https://news.example.org/java-rss?utm_source=feed</link>
+      <guid isPermaLink="false">fixture-a1</guid>
+      <description><![CDATA[<p>Bài mẫu về <b>Java</b> và đồng bộ dữ liệu.</p>]]></description>
+      <pubDate>Wed, 09 Dec 2026 07:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>JavaScript cho trang đọc tin</title>
+      <link>https://news.example.org/javascript</link>
+      <guid isPermaLink="false">fixture-a2</guid>
+      <description>Bài mẫu về JavaScript và giao diện web.</description>
+      <pubDate>Wed, 09 Dec 2026 06:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Khuyến mãi khóa Java</title>
+      <link>https://news.example.org/promo</link>
+      <guid isPermaLink="false">fixture-a3</guid>
+      <description>Fixture kiểm tra quy tắc loại trừ.</description>
+      <pubDate>Wed, 09 Dec 2026 05:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

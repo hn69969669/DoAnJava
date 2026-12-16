@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"><body>
+<article class="video-card" th:fragment="card(video)" th:attr="data-video-id=${video.id},data-player=${demo ? null : video.videoId}">
+  <div class="video-cover">
+    <img th:unless="${demo}" th:src="${'https://i.ytimg.com/vi/' + video.videoId + '/hqdefault.jpg'}"
+         width="480" height="360" loading="lazy" alt="" referrerpolicy="no-referrer">
+    <button type="button" class="video-cover__link" data-watch
+            th:attr="aria-label=${'Xem ' + video.title}"><span class="video-cover__play" aria-hidden="true"></span></button>
+    <time class="video-cover__duration" th:if="${video.duration != null}" th:attr="datetime=${video.duration}" th:text="${video.durationLabel()}"></time>
+  </div>
+  <div class="video-card__copy">
+    <p class="story__publisher" th:text="${video.publisher}"></p>
+    <h3><button class="headline" data-watch th:text="${video.title}"></button></h3>
+    <a class="original" th:unless="${demo}" th:href="${video.url}" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+    <details th:if="${video.excerpt}"><summary>Mô tả</summary><p th:text="${video.excerpt}"></p></details>
+  </div>
+</article>
+<form class="quick-video" th:fragment="quick" th:unless="${demo}">
+  <label for="youtube-url">Xem ngay từ liên kết</label>
+  <div><input type="url" id="youtube-url" placeholder="Dán liên kết YouTube" required autocomplete="off">
+    <button>Phát</button></div>
+  <p role="alert"></p>
+</form>
+<section th:fragment="discover" th:if="${personal == true}" id="discover"
+         th:attr="data-query=${q},data-interests=${interests}" aria-label="Video từ kênh đã đăng ký">
+  <div class="discover-head">
+    <h2>Dành cho bạn</h2>
+    <a href="/videos" class="all-clips" th:if="${followedSources != null}">Xem tất cả →</a>
+  </div>
+  <p class="discovery-status" role="status">Đang tải video từ kênh đã đăng ký…</p>
+  <div class="clip-filters">
+    <select id="channel-choice" aria-label="Kênh đã đăng ký"><option value="">Tất cả kênh</option></select>
+    <select id="clip-order" aria-label="Danh sách video">
+      <option value="for-you">Gợi ý</option><option value="new">Mới nhất</option>
+      <option value="later">Xem sau</option><option value="hidden">Đã ẩn</option>
+    </select>
+  </div>
+  <div class="clips"></div>
+  <button class="button--light load-clips" type="button" hidden>Xem thêm video</button>
+  <script defer th:src="@{/subscription-videos.js}"></script>
+</section>
+<form th:fragment="search" class="global-search" role="search" method="get" action="/">
+  <input name="q" type="search" maxlength="120" aria-label="Tìm bài báo, video hoặc kênh"
+         placeholder="Tìm bài báo, video hoặc kênh" th:value="${q}">
+  <button type="submit">Tìm</button>
+  <a th:if="${q != null and !q.isBlank()}" href="/">Xóa</a>
+</form>
+</body></html>

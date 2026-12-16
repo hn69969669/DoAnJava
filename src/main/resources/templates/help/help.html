@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hướng dẫn · Góc Tin</title>
+  <link rel="stylesheet" th:href="@{/goc-tin.css}">
+  <link rel="stylesheet" th:href="@{/appearance.css}">
+  <link rel="stylesheet" th:href="@{/getting-started.css}">
+</head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav('help')}"></header>
+<main class="shell help-page" id="help-main">
+  <p th:if="${demo}" class="notice notice--demo">Bạn đang dùng dữ liệu mẫu. Chế độ này không gọi báo hoặc YouTube thật.</p>
+  <div class="page-intro help-intro">
+    <p class="eyebrow">Góc Tin · Hướng dẫn</p>
+    <h1>Bắt đầu với Góc Tin</h1>
+    <p th:unless="${demo}">Chọn báo, đọc bài đầu tiên và giữ những gì bạn muốn quay lại. Đọc báo không cần tài khoản Google.</p>
+    <p th:if="${demo}">Thử đọc và lưu bài bằng dữ liệu có sẵn. Các thao tác mẫu không thay đổi thư viện tin thật.</p>
+    <nav class="actions help-jump" aria-label="Các mục hướng dẫn">
+      <a href="#doc-bao">Đọc báo</a>
+      <a href="#xem-video">Xem video</a>
+      <a href="#xem-lai">Xem lại lịch sử</a>
+      <a href="#tuy-chinh">Tùy chỉnh</a>
+    </nav>
+  </div>
+
+  <section aria-labelledby="doc-bao" class="help-section">
+    <div class="section-label"><h2 id="doc-bao">Đọc và giữ lại bài hay</h2></div>
+    <ol class="help-steps" role="list">
+      <li class="panel help-step">
+        <span class="help-number" aria-hidden="true">1</span>
+        <h3>Tải bài từ nguồn bạn chọn</h3>
+        <p th:unless="${demo}">Ở <strong>Nguồn</strong>, bấm <strong>Theo dõi 4 báo và tải tin</strong> để lấy bài từ VnExpress, Thanh Niên, Dân trí và Nhân Dân. Nếu đã chọn nguồn, dùng <strong>Đồng bộ các nguồn theo dõi</strong>.</p>
+        <p th:if="${demo}">Ở <strong>Nguồn</strong>, theo dõi cả hai nguồn mẫu rồi bấm <strong>Đồng bộ các nguồn theo dõi</strong>. Sau khi chạy xong, <strong>Bản tin</strong> có bốn bài mẫu.</p>
+        <div class="actions"><a class="button" th:href="@{/sources}">Mở Nguồn</a></div>
+      </li>
+      <li class="panel help-step">
+        <span class="help-number" aria-hidden="true">2</span>
+        <h3>Đọc, rồi lọc khi cần</h3>
+        <p>Trong <strong>Bản tin</strong>, bấm <strong>Đọc tại đây</strong> để mở bài. Ở <strong>Bộ lọc</strong>, nhập mỗi dòng một cụm muốn xem hoặc loại, rồi bấm <strong>Lưu và xem thử</strong> để xem lý do.</p>
+        <div class="actions">
+          <a class="button button--light" th:href="@{/}">Mở Bản tin</a>
+          <a th:href="@{/filters}">Mở Bộ lọc</a>
+        </div>
+      </li>
+      <li class="panel help-step">
+        <span class="help-number" aria-hidden="true">3</span>
+        <h3>Lưu bài hoặc đọc theo phiên</h3>
+        <p>Bấm <strong>Để đọc sau</strong> để mở lại bài. Muốn giới hạn số bài, mở <strong>Phiên đọc</strong> và chọn 5, 10 hoặc 20 bài. Phiên lấy ít hơn nếu không đủ bài chưa đọc.</p>
+        <div class="actions">
+          <a class="button button--light" th:href="@{/saved}">Mở Đọc sau</a>
+          <a th:href="@{/sessions}">Mở Phiên đọc</a>
+        </div>
+      </li>
+    </ol>
+    <details class="panel help-note" th:unless="${demo}">
+      <summary>Nguồn báo cập nhật chậm hoặc báo lỗi?</summary>
+      <p>Vào <strong>Nguồn</strong> để xem trạng thái từng báo và bấm <strong>Thử lại nguồn</strong> nếu cần. Lượt lỗi không xóa dữ liệu đã lưu. Bộ chạy Windows tự kiểm tra các báo đang theo dõi khoảng 30 phút một lần khi còn mở, không nhận tin tức thời.</p>
+    </details>
+  </section>
+
+  <div class="help-topics">
+    <section class="panel stack help-topic" aria-labelledby="xem-video">
+      <h2 id="xem-video">Xem video đúng cách</h2>
+      <p th:unless="${demo}">Đã có liên kết? Chọn <strong>Video → Mở liên kết YouTube</strong>. Cách này không cần khóa API; chỉ video cho phép nhúng mới phát trong Góc Tin.</p>
+      <p th:if="${demo}">Vào <strong>Video</strong>, chọn <strong>Nạp video mô phỏng</strong>. Bạn thấy hai thẻ mẫu, không phát YouTube thật trong chế độ này.</p>
+      <details th:unless="${demo}">
+        <summary>Đồng bộ video từ kênh công khai</summary>
+        <ol>
+          <li><a href="https://developers.google.com/youtube/data/guides/authentication#project-setup">Bật YouTube Data API v3 và tạo API key</a> trong dự án Google Cloud được phép dùng.</li>
+          <li>Trong <strong>Video → Khóa API YouTube</strong>, nhập khóa rồi bấm <strong>Lưu khóa</strong>. Bước này chưa thử khóa với Google.</li>
+          <li>Nhập <strong>Channel ID công khai</strong> bắt đầu bằng <code>UC</code>, không phải <code>@handle</code>, rồi bấm <strong>Đồng bộ kênh</strong>.</li>
+        </ol>
+        <p>Khóa lưu theo tài khoản hệ điều hành, không nằm trong gói sao lưu đọc tin. Không gửi khóa qua chat. Bộ chạy Windows thử cập nhật các kênh đã thêm khoảng 30 phút một lần khi còn mở và có khóa.</p>
+      </details>
+      <details th:unless="${demo}">
+        <summary>Video từ những kênh đã đăng ký</summary>
+        <p>Mục <strong>Dành cho bạn</strong> dùng OAuth chỉ đọc, phải cấu hình riêng. API key của kênh công khai không thay thế OAuth. Góc Tin không đăng ký hoặc hủy đăng ký kênh thay bạn.</p>
+      </details>
+      <div class="actions"><a class="button button--light" th:href="@{/videos}">Mở Video</a></div>
+    </section>
+
+    <section class="panel stack help-topic" aria-labelledby="xem-lai">
+      <h2 id="xem-lai">Quay lại chỗ đang xem</h2>
+      <p>Mở <strong>Lịch sử</strong> để tìm bài đã mở và video đã xem trong Góc Tin. Nếu còn vị trí đã lưu, bạn có thể tiếp tục. Video chỉ có tiến độ khi trình phát nhúng báo đã phát; mở trên YouTube không tự ghi vào Góc Tin.</p>
+      <p class="muted">Lịch sử chỉ lưu trong cùng trình duyệt, địa chỉ và cổng, tách theo chế độ và thư viện. Không đi theo tài khoản Google, máy khác hoặc gói sao lưu. Nếu trình duyệt chặn hoặc đã xóa dữ liệu trang, Góc Tin không lấy lại vị trí đó.</p>
+      <div class="actions"><a class="button button--light" th:href="@{/lich-su}">Mở Lịch sử</a></div>
+    </section>
+
+    <section class="panel stack help-topic" aria-labelledby="tuy-chinh">
+      <h2 id="tuy-chinh">Chọn giao diện dễ đọc</h2>
+      <p>Mở bảng cài đặt giao diện để đổi cách hiển thị. Bạn cũng có thể mở từ thanh đầu trang khi đang đọc.</p>
+      <div class="actions"><button type="button" class="button--light" data-open-appearance aria-haspopup="dialog" hidden>Tùy chỉnh giao diện</button></div>
+      <noscript><p class="muted">Bật JavaScript để dùng bảng tùy chỉnh; nếu không, Góc Tin dùng giao diện mặc định.</p></noscript>
+    </section>
+
+    <section class="panel stack help-topic" aria-labelledby="che-do">
+      <h2 id="che-do" th:text="${demo ? 'Trở về thư viện tin thật' : 'Thử bằng dữ liệu mẫu'}">Thử bằng dữ liệu mẫu</h2>
+      <p th:unless="${demo}">Để thử không mạng, chạy <code>chay-goc-tin.cmd 8081 --mau</code> trong thư mục dự án và mở cổng 8081. Dữ liệu mẫu lưu riêng.</p>
+      <p th:if="${demo}">Dùng <code>chay-goc-tin.cmd</code> không kèm <code>--mau</code> để chạy chế độ thường. Nếu cổng bận, chọn cổng khác hoặc đóng phiên mẫu. Tin thật cần Internet.</p>
+    </section>
+  </div>
+
+  <p class="help-return muted">Bạn có thể mở lại trang này từ mục <strong>Hướng dẫn</strong> trên thanh điều hướng.</p>
+</main>
+</body>
+</html>

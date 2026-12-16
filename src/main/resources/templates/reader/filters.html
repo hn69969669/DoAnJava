@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bộ lọc · Góc Tin</title><link rel="stylesheet" th:href="@{/goc-tin.css}">
+<link rel="stylesheet" th:href="@{/appearance.css}"></head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav('filters')}"></header>
+<main class="shell">
+  <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
+  <div class="page-intro"><h1>Bộ lọc</h1><p>Chọn những chủ đề bạn muốn thấy trong Bản tin.</p></div>
+  <p th:if="${notice}" class="notice" role="alert" th:text="${notice}"></p>
+  <div class="split-layout">
+    <form class="panel stack filter-form" method="post" th:action="@{/filters}">
+      <div id="suggestions" class="stack" hidden>
+        <div class="field"><label for="topic">Gợi ý theo chủ đề</label><select id="topic"></select></div>
+        <div class="field"><label for="destination">Thêm vào</label>
+          <select id="destination"><option value="include">Muốn xem</option><option value="exclude">Loại trừ</option></select>
+        </div>
+        <div class="actions" id="keywords"></div>
+      </div>
+      <p class="muted" id="rule-help">Mỗi dòng một từ hoặc cụm từ. Không phân biệt chữ hoa, có phân biệt dấu tiếng Việt. Từ loại trừ được ưu tiên.</p>
+      <div class="field"><label for="include">Muốn xem</label>
+        <textarea id="include" aria-describedby="rule-help" name="include" rows="5" maxlength="8000" placeholder="Ví dụ: Java" th:text="${include}"></textarea>
+      </div>
+      <div class="field"><label for="exclude">Loại trừ</label>
+        <textarea id="exclude" aria-describedby="rule-help" name="exclude" rows="5" maxlength="8000" placeholder="Ví dụ: khuyến mãi" th:text="${exclude}"></textarea>
+      </div>
+      <div><button>Lưu và xem thử</button></div>
+    </form>
+    <section aria-labelledby="preview-heading">
+      <div class="section-label"><h2 id="preview-heading">Xem thử</h2></div>
+      <div class="empty" th:if="${page.empty}">
+        <h3>Chưa có bài từ các nguồn đang theo dõi</h3>
+        <a class="button button--light" th:href="@{/sources}">Chọn nguồn và đồng bộ</a>
+      </div>
+      <div class="preview-list">
+        <article class="preview-card" th:each="row : ${page.content}" th:attr="data-item-id=${row.item.id},data-retained=${row.decision.show}">
+          <span class="tag" th:classappend="${row.decision.show} ? 'tag--ok'" th:text="${row.decision.show ? 'Hiển thị' : 'Ẩn'}"></span>
+          <h3 th:text="${row.item.title ?: row.item.excerpt}"></h3>
+          <p class="muted" th:text="${row.decision.reason}"></p>
+        </article>
+      </div>
+      <nav class="pager" aria-label="Phân trang xem thử" th:if="${page.hasPrevious() or page.hasNext()}">
+        <a th:if="${page.hasPrevious()}" th:href="@{/filters(page=${page.number - 1})}">← Trước</a>
+        <span th:text="${'Trang ' + (page.number + 1)}"></span>
+        <a th:if="${page.hasNext()}" th:href="@{/filters(page=${page.number + 1})}">Sau →</a>
+      </nav>
+    </section>
+  </div>
+</main>
+</body></html>

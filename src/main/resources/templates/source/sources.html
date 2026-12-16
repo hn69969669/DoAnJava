@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nguồn · Góc Tin</title><link rel="stylesheet" th:href="@{/goc-tin.css}">
+<link rel="stylesheet" th:href="@{/appearance.css}">
+<script defer th:src="@{/source-sync.js}"></script></head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav('sources')}"></header>
+<main class="shell">
+  <p class="notice notice--demo" th:if="${demo}">Dữ liệu mô phỏng · Chỉ đọc tệp mẫu trên máy.</p>
+  <div class="page-intro page-intro--action">
+    <div>
+      <h1>Nguồn RSS</h1>
+      <p th:if="${demo}">Nguồn mẫu chỉ đọc dữ liệu có sẵn trên máy.</p>
+      <p th:unless="${demo}">VnExpress, Thanh Niên, Dân trí và Nhân Dân. Đồng bộ tải bài mới trực tiếp từ RSS của từng báo.</p>
+    </div>
+    <form th:if="${!demo and followed.empty}" method="post" th:action="@{/sources/start}">
+      <input type="hidden" name="background" value="true">
+      <button th:disabled="${progress.running}">Theo dõi 4 báo và tải tin</button>
+    </form>
+    <form th:if="${demo or !followed.empty}" method="post" th:action="@{/sources/sync}">
+      <input type="hidden" name="background" value="true">
+      <button th:disabled="${followed.empty or progress.running}">Đồng bộ các nguồn theo dõi</button>
+    </form>
+  </div>
+  <p th:if="${automaticSyncInterval != null}" class="muted">
+    Góc Tin kiểm tra các báo đang theo dõi mỗi <span th:text="${automaticSyncInterval}"></span> khi ứng dụng mở.
+    Bạn có thể đồng bộ ngay, không cần đợi.
+  </p>
+  <p th:if="${notice}" class="notice" role="status" th:text="${notice}"></p>
+  <p th:if="${progress.running or (notice == null and !progress.message.isEmpty())}" class="notice" role="status"
+     th:attr="data-sync-running=${progress.running},data-sync-url=@{/sources/progress}" th:text="${progress.message}"></p>
+  <div class="section-label"><h2>Danh mục nguồn</h2><span class="muted" th:text="${followed.size() + ' đang theo dõi'}"></span></div>
+  <div class="card-grid card-grid--sources">
+    <article class="panel source-card" th:each="source : ${sources}" th:attr="data-source-id=${source.id}" th:with="has=${followed.contains(source.id)}">
+      <div class="source-card__top">
+        <span class="source-card__monogram" aria-hidden="true" th:text="${#strings.substring(source.publisher, 0, 1)}"></span>
+        <span class="tag" th:classappend="${has} ? 'tag--ok'" th:text="${has ? 'Đang theo dõi' : 'Chưa theo dõi'}"></span>
+      </div>
+      <h3 th:text="${source.publisher}"></h3>
+      <p class="muted" th:text="${source.label}"></p>
+      <div class="source-card__status">
+        <p class="status-line" th:attr="data-status=${source.status}" th:switch="${source.status}">
+          <span th:case="'OK'">Đồng bộ thành công</span>
+          <span th:case="'ERROR'">Đồng bộ lỗi, giữ dữ liệu cũ</span>
+          <span th:case="*">Chưa đồng bộ</span>
+        </p>
+        <p th:if="${source.lastMessage != null}" th:text="${source.lastMessage}"></p>
+        <p th:if="${source.lastSuccess != null}">Thành công gần nhất: <time th:text="${dateFormat.format(source.lastSuccess)}"></time></p>
+      </div>
+      <div class="actions">
+        <form method="post" th:action="@{/sources/{id}/follow(id=${source.id})}">
+          <input type="hidden" name="following" th:value="${!has}">
+          <button th:classappend="${has} ? 'button--ghost'" th:text="${has ? 'Bỏ theo dõi' : 'Theo dõi'}"></button>
+        </form>
+        <form th:if="${has}" method="post" th:action="@{/sources/sync}">
+          <input type="hidden" name="id" th:value="${source.id}">
+          <input type="hidden" name="background" value="true">
+          <button class="button--light" th:disabled="${progress.running}"
+                  th:text="${source.status == 'ERROR' ? 'Thử lại nguồn' : 'Cập nhật nguồn'}"></button>
+        </form>
+      </div>
+    </article>
+  </div>
+  <section class="extensions" aria-labelledby="extensions">
+    <div class="section-label"><h2 id="extensions">Nguồn mở rộng</h2></div>
+    <div class="panel extension-list">
+      <p><strong>Lao Động</strong><span>Chưa xác minh RSS chính thức, không gửi yêu cầu tự động.</span></p>
+      <p><strong>Reddit</strong><span>Chờ phê duyệt API và quyền OAuth, chưa bật.</span></p>
+      <p><strong>X</strong><span>Chưa cấu hình quyền và ngân sách, chưa bật.</span></p>
+    </div>
+  </section>
+</main>
+</body></html>

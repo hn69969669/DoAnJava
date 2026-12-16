@@ -1,0 +1,25 @@
+/target/
+/data/
+# Preserve the locally running old demo; these are not part of new distributions.
+/demo/windows-x64/
+/chay-demo.cmd
+/.env
+/.env.*
+!/.env.example
+/.idea/
+/.vscode/
+*.iml
+client_secret_*.json
+*.mv.db
+*.trace.db
+*.dpapi
+*.log
+.DS_Store
+Thumbs.db
+youtube-api-key
+.key-*.tmp
+# Prior executable can remain locked by an older session; do not commit it.
+/ung-dung/windows-x64/goc-tin.jar
+
+# Source repository excludes the distributable runtime and built JARs.
+/ung-dung/

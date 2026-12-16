@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lịch sử đọc và xem · Góc Tin</title>
+  <link rel="stylesheet" th:href="@{/goc-tin.css}">
+  <link rel="stylesheet" th:href="@{/appearance.css}">
+  <link rel="stylesheet" th:href="@{/history-layout.css}">
+</head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav('history')}"></header>
+<main class="shell history-page" data-history-page>
+  <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
+  <div class="page-intro">
+    <h1>Lịch sử đọc và xem</h1>
+    <p>Mở lại bài báo hoặc video theo ngày. Bài báo tiếp tục ở vị trí cuộn đã lưu; video tiếp tục từ thời điểm trình phát ghi nhận được.</p>
+    <p class="history-privacy">Lưu trong trình duyệt này, tách theo hồ sơ và chế độ, tối đa 400 mục trong 90 ngày. Mốc ngày dùng giờ Việt Nam. Xóa lịch sử không xóa bài, video hoặc danh sách Đọc sau.</p>
+  </div>
+  <p id="history-fallback" class="notice" role="status">
+    Cần JavaScript và quyền lưu dữ liệu trên trình duyệt để xem lịch sử.
+  </p>
+  <div id="history-content" hidden>
+    <div id="history-toolbar" class="panel history-toolbar" hidden>
+      <div class="field">
+        <label for="history-kind">Loại nội dung</label>
+        <select id="history-kind">
+          <option value="all">Tất cả</option>
+          <option value="article">Bài báo</option>
+          <option value="video">Video</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="history-stage">Tiến độ</label>
+        <select id="history-stage">
+          <option value="all">Tất cả</option>
+          <option value="in_progress">Đang đọc hoặc xem</option>
+          <option value="opened">Chỉ mới mở</option>
+          <option value="completed">Hoàn tất</option>
+        </select>
+      </div>
+      <button id="history-clear" type="button" class="button--ghost">Xóa toàn bộ lịch sử</button>
+    </div>
+    <p id="history-feedback" class="muted history-feedback" role="status"></p>
+    <section class="history-summary" aria-labelledby="history-heading">
+      <h2 id="history-heading" tabindex="-1">Các mục đã mở</h2>
+      <p id="history-count" class="muted" role="status"></p>
+    </section>
+    <div id="history-empty" class="empty" hidden>
+      <h3>Chưa có lịch sử</h3>
+      <p>Mở một bài báo trong Góc Tin hoặc mở trình phát video để bắt đầu.</p>
+      <div class="actions">
+        <a class="button" th:href="@{/}">Mở Bản tin</a>
+        <a class="button button--light" th:href="@{/videos}">Mở Video</a>
+      </div>
+    </div>
+    <div id="history-no-results" class="empty" hidden>
+      <h3>Không có mục phù hợp</h3>
+      <p>Thử đổi loại nội dung hoặc trạng thái tiến độ.</p>
+      <button id="history-reset-filters" class="button--light" type="button">Bỏ bộ lọc</button>
+    </div>
+    <div id="history-results"></div>
+  </div>
+</main>
+<script defer th:src="@{/reading-history-page.js}"></script>
+</body>
+</html>

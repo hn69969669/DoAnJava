@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Góc Tin – dữ liệu trang chủ giả lập</title>
+    <link>https://news.example.org/</link>
+    <description>Nguồn cấp mẫu thứ hai của cùng một nhà xuất bản.</description>
+    <item>
+      <title>Thực hành Java với dữ liệu RSS</title>
+      <link>https://news.example.org/java-rss</link>
+      <guid isPermaLink="false">fixture-b1</guid>
+      <pubDate>Wed, 09 Dec 2026 07:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Thông báo lịch sinh hoạt câu lạc bộ</title>
+      <link>https://news.example.org/notice</link>
+      <guid isPermaLink="false">fixture-b2</guid>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:with="isFeed=${view == 'feed'}, isSaved=${view == 'saved'},
+               hasQuery=${q != null and !q.isBlank()}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${heading + ' · Góc Tin'}">Bản tin · Góc Tin</title>
+<link rel="stylesheet" th:href="@{/goc-tin.css}">
+<link rel="stylesheet" th:href="@{/appearance.css}"></head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav(${view})}"></header>
+<main class="shell">
+  <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
+  <p class="notice" role="status" th:if="${notice}" th:text="${notice}"></p>
+  <section class="feed-head" th:if="${isFeed}">
+    <h1 th:text="${heading}">Bản tin</h1>
+    <form th:replace="~{fragments/video :: search}"></form>
+    <div class="modes" role="group" aria-label="Chế độ bản tin">
+      <button data-mode="both" aria-pressed="true">Kết hợp</button>
+      <button data-mode="read" aria-pressed="false">Chỉ đọc</button>
+      <button data-mode="watch" aria-pressed="false">Chỉ xem</button>
+    </div>
+  </section>
+  <div class="page-intro" th:if="${isSaved}">
+    <h1 th:text="${heading}">Đọc sau</h1>
+    <p>Các bài bạn đã lưu để quay lại đọc.</p>
+  </div>
+
+  <div class="reader-layout" th:classappend="${!isFeed} ? 'reader-layout--single'">
+    <section class="video-stream" th:if="${isFeed}">
+      <section th:replace="~{fragments/video :: discover}"></section>
+      <div class="section-label" th:unless="${personal and videos.empty}"><h2>Video mới</h2><a th:href="@{/videos}">Quản lý kênh</a></div>
+      <details class="link-tool" th:unless="${demo}"><summary>Mở liên kết YouTube</summary>
+        <form th:replace="~{fragments/video :: quick}"></form>
+      </details>
+      <div class="empty" th:if="${videos.empty and !demo and !personal}">
+        <h2>Thêm video YouTube thật</h2>
+        <p>Mở trang Video để nhập khóa YouTube Data API và đồng bộ kênh công khai.</p>
+        <a th:href="@{/videos}">Cài đặt YouTube</a>
+      </div>
+      <div class="empty" th:if="${videos.empty and demo}"><p>Chưa có video.</p>
+        <a th:href="@{/videos}">Nạp video mô phỏng</a>
+      </div>
+      <div class="card-grid" th:unless="${videos.empty}">
+        <th:block th:each="video : ${videos}">
+          <article th:replace="~{fragments/video :: card(${video})}"></article>
+        </th:block>
+      </div>
+      <section class="quick-sources" th:unless="${followedSources.empty}">
+        <h2>Nguồn của bạn</h2>
+        <a th:each="target : ${followedSources}" th:href="@{/(source=${target.id},q=${q})}" th:text="${target.publisher}"></a>
+        <a th:href="@{/}">Tất cả nguồn</a>
+      </section>
+      <a class="button button--light more-video" th:if="${videos.size() > 3}" th:href="@{/videos}">Xem tất cả video</a>
+    </section>
+    <div class="reader-sidebar" th:if="${isFeed}">
+      <form class="source-choice" th:action="@{/}" method="get">
+        <input type="hidden" name="q" th:if="${hasQuery}" th:value="${q}">
+        <select id="source" aria-label="Lọc nguồn báo" name="source">
+          <option value="">Tất cả nguồn báo</option>
+          <option th:each="target : ${followedSources}" th:value="${target.id}" th:selected="${target.id == selected}"
+            th:text="${target.publisher}"></option>
+        </select>
+        <noscript><button>Lọc nguồn</button></noscript>
+      </form>
+      <a th:href="@{/filters}">Lọc từ khóa</a>
+      <a th:href="@{/sessions}">Bắt đầu phiên đọc</a>
+    </div>
+
+    <section class="reader-stories" aria-label="Danh sách bài">
+      <div class="welcome" th:if="${isFeed and followedSources.empty}">
+        <img th:src="@{/editorial-desk.webp}" alt="">
+        <div><h2 th:text="${demo ? 'Thử đọc bản tin mẫu' : 'Bắt đầu đọc tin thật'}">Bắt đầu đọc tin thật</h2>
+          <p th:text="${demo ? 'Chưa có bài. Khám phá hai nguồn tin mô phỏng.' : 'Chưa có bài. Đọc tin từ VnExpress, Thanh Niên, Dân trí và Nhân Dân.'}"></p>
+          <div class="actions">
+            <form method="post" th:action="@{/sources/start}">
+              <input type="hidden" name="background" value="true">
+              <button th:text="${demo ? 'Theo dõi hai nguồn mẫu và tải tin' : 'Theo dõi 4 báo và tải tin'}"></button>
+            </form>
+            <a class="button button--ghost" th:href="@{/sources}">Tự chọn nguồn</a>
+            <a class="button button--light" th:href="@{/huong-dan}">Cách dùng Góc Tin</a>
+            <button type="button" class="button--ghost" data-open-appearance hidden>Chọn giao diện</button>
+          </div>
+        </div>
+      </div>
+      <p class="muted" th:if="${hasQuery and page.empty}">Không có bài báo khớp trong các nguồn và bộ lọc hiện tại.</p>
+      <div class="empty" th:if="${isSaved and page.empty}">
+        <h2>Chưa lưu bài nào</h2>
+        <p>Lưu một bài từ Bản tin để tìm lại ở đây.</p>
+        <a class="button button--light" th:href="@{/}">Về Bản tin</a>
+      </div>
+      <div class="empty" th:if="${isFeed and !hasQuery and page.empty and !followedSources.empty}">
+        <h2>Chưa có bài ở trang này</h2>
+        <div class="actions">
+          <a class="button" th:href="@{/sources}">Chọn nguồn và đồng bộ</a>
+          <a class="button button--ghost" th:href="@{/filters}">Điều chỉnh bộ lọc</a>
+        </div>
+      </div>
+      <div class="story-list">
+        <th:block th:each="row, position : ${page.content}">
+          <article th:replace="~{fragments/article :: card(${row}, ${position.first})}"></article>
+        </th:block>
+      </div>
+      <nav class="pager" th:if="${page.hasPrevious() or page.hasNext()}" aria-label="Phân trang">
+        <a th:if="${page.hasPrevious()}" th:href="@{${listPath}(page=${page.number - 1},source=${selected},q=${q})}">← Trước</a>
+        <span th:text="${'Trang ' + (page.number + 1)}"></span>
+        <a th:if="${page.hasNext()}" th:href="@{${listPath}(page=${page.number + 1},source=${selected},q=${q})}">Sau →</a>
+      </nav>
+    </section>
+  </div>
+</main>
+</body></html>

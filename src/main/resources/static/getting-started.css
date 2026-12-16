@@ -1,0 +1,20 @@
+.help-intro .eyebrow { margin-top: 0; }
+.help-jump { margin-top: 14px; gap: 4px 18px; }
+.help-jump a { display: inline-flex; align-items: center; min-height: 44px; }
+.help-section, .help-topics { margin-bottom: 24px; }
+.help-steps, .help-topics { display: grid; gap: 14px; }
+.help-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); list-style: none; padding: 0; margin: 0; }
+.help-step { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.help-step .actions { margin-top: auto; }
+.help-number { display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 50%; background: var(--green-soft); color: var(--green-deep); font-weight: 750; }
+.help-step h3, .help-topic h2 { font-size: 1.13rem; line-height: 1.35; }
+.help-note { margin-top: 12px; }
+.help-note summary, .help-topic summary { font-weight: 650; }
+.help-topics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.help-topic { min-width: 0; align-content: start; }
+.help-topic p, .help-topic li, .help-note p { max-width: 68ch; overflow-wrap: anywhere; }
+.help-topic ol { margin-block: 8px; padding-inline-start: 1.5em; }
+.help-topic li + li { margin-top: 6px; }
+.help-return { border-top: 1px solid var(--line); padding-top: 13px; }
+
+.help-page [data-open-appearance][hidden] { display: none; }

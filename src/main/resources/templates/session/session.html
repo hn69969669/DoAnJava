@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phiên đọc · Góc Tin</title><link rel="stylesheet" th:href="@{/goc-tin.css}">
+<link rel="stylesheet" th:href="@{/appearance.css}"></head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav('session')}"></header>
+<main class="shell session-layout">
+  <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
+  <div class="page-intro"><h1>Phiên đọc</h1><p>Chọn số bài và đọc từng bài theo thứ tự.</p></div>
+  <p class="notice" role="status" th:if="${notice}" th:text="${notice}"></p>
+  <form class="panel stack" th:unless="${sessionView}" method="post" th:action="@{/sessions}">
+    <div class="field"><label for="size">Số bài muốn đọc</label>
+      <select name="size" id="size"><option>5</option><option>10</option><option>20</option></select>
+    </div>
+    <div><button>Bắt đầu phiên</button></div>
+  </form>
+  <section class="panel session-panel" th:if="${sessionView}" th:attr="data-session-id=${sessionView.id},data-session-status=${sessionView.status}">
+    <div class="session-progress">
+      <p role="status" th:text="${'Đã xử lý ' + sessionView.done + '/' + sessionView.entries.size()}"></p>
+      <progress aria-label="Tiến độ phiên đọc" th:value="${sessionView.done}" th:max="${sessionView.entries.size()}"></progress>
+    </div>
+    <article class="session-current" th:if="${sessionView.current != null}" th:with="current=${sessionView.current}" th:attr="data-current-id=${current.itemId}">
+      <h2 th:text="${current.available ? current.title : 'Bài không còn khả dụng'}"></h2>
+      <p class="story__excerpt" th:if="${current.available}" th:text="${current.excerpt}"></p>
+      <button th:if="${current.available}" data-read>Đọc tại đây</button>
+      <p th:if="${current.available and !demo}"><a class="text-link original" target="_blank" th:href="${current.url}" rel="noopener noreferrer">Mở bài gốc ↗</a></p>
+      <form class="actions" method="post" th:action="@{/sessions/{id}/action(id=${sessionView.id})}">
+        <input type="hidden" name="position" th:value="${current.position}">
+        <button th:if="${current.available}" name="action" value="READ">Đã đọc</button>
+        <button class="button--light" th:if="${current.available}" name="action" value="SAVED">Để đọc sau</button>
+        <button class="button--ghost" name="action" value="SKIPPED">Bỏ qua</button>
+      </form>
+    </article>
+    <form class="session-end" th:if="${sessionView.status == 'OPEN'}" method="post" th:action="@{/sessions/{id}/end(id=${sessionView.id})}">
+      <button class="button--ghost">Kết thúc sớm</button>
+    </form>
+    <div class="session-current" th:if="${sessionView.status != 'OPEN'}">
+      <h2 th:text="${sessionView.status == 'COMPLETED' ? 'Đã hoàn thành phiên.' : 'Phiên đã kết thúc sớm.'}"></h2>
+      <a class="button" th:href="@{/sessions}">Bắt đầu phiên khác</a>
+    </div>
+  </section>
+</main>
+</body></html>

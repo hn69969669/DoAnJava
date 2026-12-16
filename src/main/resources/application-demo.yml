@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: "jdbc:h2:file:./data/goc-tin-demo;WRITE_DELAY=0"
+app:
+  catalog:
+    rss:
+      - key: demo-technology
+        publisher: Bản tin mẫu
+        label: Công nghệ
+        fixture: technology.xml
+      - key: demo-home
+        publisher: Bản tin mẫu
+        label: Trang chủ
+        fixture: home.xml

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="site-header" th:fragment="nav(active)" th:attr="data-library-storage=${libraryStorage},data-app-mode=${demo ? 'demo' : 'normal'},data-appearance-mode=${demo ? 'demo' : 'normal'}">
+  <script th:src="@{/appearance.js}"></script>
+  <div class="site-header__inner shell">
+    <a class="brand" th:href="@{/}" aria-label="Góc Tin, trang bản tin">
+      <span class="brand__mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Góc Tin</span>
+    </a>
+    <nav class="site-nav" aria-label="Điều hướng chính">
+      <a th:href="@{/}" th:attr="aria-current=${active == 'feed' ? 'page' : null}">Bản tin</a>
+      <a th:href="@{/sources}" th:attr="aria-current=${active == 'sources' ? 'page' : null}">Nguồn</a>
+      <a th:href="@{/filters}" th:attr="aria-current=${active == 'filters' ? 'page' : null}">Bộ lọc</a>
+      <a th:href="@{/saved}" th:attr="aria-current=${active == 'saved' ? 'page' : null}">Đọc sau</a>
+      <a th:href="@{/lich-su}" th:attr="aria-current=${active == 'history' ? 'page' : null}">Lịch sử</a>
+      <a th:href="@{/sessions}" th:attr="aria-current=${active == 'session' ? 'page' : null}">Phiên đọc</a>
+      <a th:href="@{/videos}" th:attr="aria-current=${active == 'videos' ? 'page' : null}">Video</a>
+      <a th:href="@{/huong-dan}" th:attr="aria-current=${active == 'help' ? 'page' : null}">Hướng dẫn</a>
+      <a th:href="@{/backup}" th:attr="aria-current=${active == 'backup' ? 'page' : null}">Sao lưu</a>
+    </nav>
+    <div class="site-preferences">
+      <button type="button" class="button--ghost button--small" data-open-appearance aria-haspopup="dialog" hidden>Giao diện</button>
+      <button class="button--ghost button--small" id="type-settings" aria-label="Tùy chỉnh phông và cỡ chữ">Aa</button>
+    </div>
+    <dialog id="viewer" aria-labelledby="viewer-title">
+      <div class="viewer-bar"><strong id="viewer-title"></strong><button class="button--light button--small" autofocus>Đóng</button></div>
+      <div id="viewer-content"></div>
+    </dialog>
+    <script defer th:src="@{/reading-history-store.js}"></script>
+    <script defer th:src="@{/youtube-playback-history.js}"></script>
+    <script defer th:src="@{/site-interactions.js}"></script>
+  </div>
+  <p class="shell library-name" th:if="${!#strings.isEmpty(libraryName)}"
+     th:text="${'Hồ sơ · ' + libraryName}"></p>
+</header>
+<p class="notice notice--demo" th:fragment="demoNotice" th:if="${demo}">Dữ liệu mô phỏng · Không phải tin thật.</p>
+</body>
+</html>

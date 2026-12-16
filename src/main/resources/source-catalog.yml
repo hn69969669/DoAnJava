@@ -1,0 +1,24 @@
+# Nguồn RSS thật của chế độ thường. URL trang danh mục giúp đối chiếu nguồn.
+app:
+  catalog:
+    rss:
+      - key: vnexpress-technology
+        publisher: VnExpress
+        label: Khoa học công nghệ
+        url: https://vnexpress.net/rss/khoa-hoc-cong-nghe.rss
+        catalog-url: https://vnexpress.net/rss
+      - key: thanhnien-technology
+        publisher: Báo Thanh Niên
+        label: Công nghệ
+        url: https://thanhnien.vn/rss/cong-nghe.rss
+        catalog-url: https://thanhnien.vn/rss.html
+      - key: dantri-technology
+        publisher: Báo Dân trí
+        label: Công nghệ
+        url: https://dantri.com.vn/rss/cong-nghe.rss
+        catalog-url: https://dantri.com.vn/rss.htm
+      - key: nhandan-technology
+        publisher: Báo Nhân Dân
+        label: Khoa học - Công nghệ
+        url: https://nhandan.vn/rss/khoahoc-congnghe-1292.rss
+        catalog-url: https://nhandan.vn/rss.html

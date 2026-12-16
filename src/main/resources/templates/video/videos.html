@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video · Góc Tin</title><link rel="stylesheet" th:href="@{/goc-tin.css}">
+<link rel="stylesheet" th:href="@{/appearance.css}"></head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav('videos')}"></header>
+<main class="shell">
+  <p th:if="${demo}" class="notice notice--demo">Dữ liệu mô phỏng · Không gọi YouTube.</p>
+  <p th:if="${demo and keyNotice != null}" class="notice" role="status" th:text="${keyNotice}"></p>
+  <div class="feed-head" th:if="${personal}"><h1>Video</h1>
+    <form th:replace="~{fragments/video :: search}"></form>
+    <a th:unless="${library.empty}" href="#video-library">Đến thư viện đã đồng bộ</a>
+    <a href="#manage-channels">Quản lý kênh</a>
+  </div>
+  <section th:replace="~{fragments/video :: discover}"></section>
+  <div th:unless="${personal}" class="page-intro"><h1>Video</h1><p>Video mới từ các kênh YouTube bạn chọn.</p></div>
+  <p th:if="${notice}" class="notice" role="status" th:text="${notice}"></p>
+  <div id="manage-channels" class="video-layout">
+    <aside class="panel channel-panel" aria-labelledby="channel-heading">
+      <details class="link-tool" th:unless="${demo}"><summary>Mở liên kết YouTube</summary>
+        <form th:replace="~{fragments/video :: quick}"></form>
+      </details>
+      <p th:if="${personal}" class="muted">Mục Dành cho bạn đọc các kênh đã đăng ký qua quyền OAuth chỉ đọc, tách biệt với đồng bộ kênh công khai bên dưới.</p>
+      <div class="section-label"><h2 id="channel-heading" th:text="${demo ? 'Kênh YouTube' : 'Kênh YouTube công khai'}">Kênh YouTube</h2></div>
+      <section class="youtube-credentials" id="youtube-credentials" aria-labelledby="youtube-key-heading" th:unless="${demo}">
+        <h3 id="youtube-key-heading">Khóa API YouTube</h3>
+        <p class="notice" role="status" th:if="${keyNotice}" th:text="${keyNotice}"></p>
+        <p class="muted" id="youtube-key-help">Dùng khóa của dự án Google Cloud đã bật YouTube Data API v3. Không cần khóa để mở liên kết video.</p>
+        <p class="muted" th:if="${!enabled and keyEditable}">Chưa có khóa. Lưu khóa, sau đó nhập Channel ID để đồng bộ.</p>
+        <p class="muted" th:if="${enabled and keyEditable}">Đã lưu khóa trên máy này. Kết quả đồng bộ sẽ cho biết khóa có dùng được không.</p>
+        <p class="muted" th:if="${enabled and !keyEditable}">Đang dùng khóa từ cấu hình chạy. Không thể đổi hoặc xóa khóa đó tại đây.</p>
+        <p class="muted" th:if="${!enabled and !keyEditable}">Chưa có khóa để đồng bộ. Không thể lưu khóa trong cấu hình chạy này.</p>
+        <form class="stack" th:if="${keyEditable}" method="post" th:action="@{/videos/api-key}">
+          <div class="field">
+            <label for="youtube-api-key" th:text="${enabled ? 'Nhập khóa thay thế' : 'Nhập khóa API'}">Nhập khóa API</label>
+            <input type="password" id="youtube-api-key" name="apiKey" required maxlength="128"
+                   aria-describedby="youtube-key-help" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+          </div>
+          <button type="submit" th:text="${enabled ? 'Thay khóa' : 'Lưu khóa'}">Lưu khóa</button>
+        </form>
+        <form th:if="${enabled and keyEditable}" method="post" th:action="@{/videos/api-key/remove}">
+          <button type="submit" class="button--ghost button--small">Xóa khóa khỏi máy</button>
+        </form>
+      </section>
+      <form th:if="${demo}" method="post" th:action="@{/videos/sync}"><button>Nạp video mô phỏng</button></form>
+      <form class="stack" th:unless="${demo}" method="post" th:action="@{/videos/sync}">
+        <div class="field">
+          <label for="channel">Channel ID công khai</label>
+          <input id="channel" name="channel" required pattern="UC[A-Za-z0-9_\-]{22}" maxlength="24" placeholder="UC…"
+                 aria-describedby="channel-help" th:disabled="${!enabled}">
+          <p class="muted" id="channel-help">Mã gồm 24 ký tự, bắt đầu bằng UC; không phải tên hay @handle của kênh.</p>
+        </div>
+        <button type="submit" th:disabled="${!enabled}">Đồng bộ kênh</button>
+      </form>
+      <ul class="channel-list" th:unless="${channels.empty}">
+        <li th:each="ch : ${channels}">
+          <strong th:unless="${demo}" th:text="${ch.id}"></strong>
+          <p class="muted" th:text="${ch.status}"></p>
+          <div class="actions">
+            <form th:if="${!demo and enabled}" method="post" th:action="@{/videos/sync}">
+              <input type="hidden" name="channel" th:value="${ch.id}"><button class="button--light button--small">Cập nhật kênh</button>
+            </form>
+            <form method="post" th:action="@{/videos/remove}">
+              <input type="hidden" name="channel" th:value="${ch.id}"><button class="button--ghost button--small">Gỡ kênh và video đã lưu</button>
+            </form>
+          </div>
+        </li>
+      </ul>
+      <p class="muted" th:if="${!demo and !enabled and channels.empty}">Kênh bạn thêm sẽ xuất hiện ở đây.</p>
+    </aside>
+    <section th:unless="${personal and library.empty}" class="video-library" aria-labelledby="video-library">
+      <div class="section-label"><h2 id="video-library" tabindex="-1">Video đã đồng bộ</h2>
+        <span class="muted" th:unless="${library.empty}" th:text="${library.totalElements + ' video'}"></span>
+      </div>
+      <div class="empty" th:if="${library.empty}"><h3>Chưa có video khả dụng</h3></div>
+      <div class="card-grid card-grid--videos">
+        <th:block th:each="video : ${library.content}">
+          <article th:replace="~{fragments/video :: card(${video})}"></article>
+        </th:block>
+      </div>
+      <nav class="pager" aria-label="Phân trang video" th:if="${library.totalPages > 1}">
+        <a th:if="${library.hasPrevious()}" th:href="@{/videos(page=${library.number - 1})}">← Trước</a>
+        <span th:text="${'Trang ' + (library.number + 1) + '/' + library.totalPages}"></span>
+        <a th:if="${library.hasNext()}" rel="next" th:href="@{/videos(page=${library.number + 1})}">Sau →</a>
+      </nav>
+    </section>
+  </div>
+</main>
+</body></html>
