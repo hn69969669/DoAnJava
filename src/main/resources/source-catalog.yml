@@ -22,3 +22,21 @@ app:
         label: Khoa học - Công nghệ
         url: https://nhandan.vn/rss/khoahoc-congnghe-1292.rss
         catalog-url: https://nhandan.vn/rss.html
+      - key: nasa-news
+        publisher: NASA
+        label: Tin vũ trụ (tiếng Anh)
+        language: en
+        url: https://www.nasa.gov/news-release/feed/
+        catalog-url: https://www.nasa.gov/rss-feeds/
+      - key: nist-news
+        publisher: NIST
+        label: Khoa học và công nghệ (tiếng Anh)
+        language: en
+        url: https://www.nist.gov/news-events/news/rss.xml
+        catalog-url: https://www.nist.gov/coo/nist-rss-feeds
+      - key: noaa-news
+        publisher: NOAA
+        label: Khí hậu và đại dương (tiếng Anh)
+        language: en
+        url: https://www.noaa.gov/rss.xml
+        catalog-url: https://www.noaa.gov/rss-feeds

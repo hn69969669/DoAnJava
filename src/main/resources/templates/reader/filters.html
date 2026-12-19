@@ -7,8 +7,8 @@
 <header th:replace="~{fragments/site-shell :: nav('filters')}"></header>
 <main class="shell">
   <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
-  <div class="page-intro"><h1>Bộ lọc</h1><p>Chọn từ khóa muốn xem hoặc loại trừ trong Bản tin.</p></div>
-  <p th:if="${filterStatus}" class="notice" role="status" th:text="${filterStatus}"></p>
+  <div class="page-intro"><h1>Bộ lọc</h1><p>Chọn nội dung muốn xem hoặc ẩn. Đổi bộ lọc không xóa bài, video hay kênh đã theo dõi.</p></div>
+  <p th:if="${filterStatus}" id="filter-saved" class="notice" role="status" th:text="${filterStatus}"></p>
   <p th:if="${notice}" class="notice" role="alert" th:text="${notice}"></p>
   <div class="split-layout">
     <div class="stack">
@@ -18,6 +18,9 @@
           <span class="tag" th:classappend="${activeRules} ? 'tag--ok'"
                 th:text="${activeRules ? 'Đang áp dụng' : 'Chưa bật'}"></span>
         </div>
+        <p th:if="${activeRules}" th:attr="data-saved-scope=${filterScope}">
+          Áp dụng cho <strong th:text="${filterScope == 'RSS' ? 'báo RSS' : (filterScope == 'YOUTUBE' ? 'video YouTube' : 'báo RSS và video YouTube')}"></strong>.
+        </p>
         <p th:unless="${activeRules}" class="muted">Chưa có từ khóa. Bản tin hiển thị theo các nguồn đang theo dõi.</p>
         <div th:each="group : ${filterGroups}">
           <h3 th:text="${group.label}"></h3>
@@ -36,7 +39,15 @@
       </section>
     <form class="panel stack filter-form" method="post" th:action="@{/filters}" aria-labelledby="edit-filters-heading"
           th:attr="data-unsaved-draft=${draftInclude != null}">
-      <h2 id="edit-filters-heading">Chỉnh bộ lọc</h2>
+      <h2 id="edit-filters-heading" tabindex="-1">Chỉnh bộ lọc</h2>
+      <fieldset id="filter-scope">
+        <legend>Áp dụng cho</legend>
+        <div class="actions">
+          <label><input type="radio" name="scope" value="RSS" required th:checked="${editScope == 'RSS'}">Báo RSS</label>
+          <label><input type="radio" name="scope" value="YOUTUBE" th:checked="${editScope == 'YOUTUBE'}">YouTube</label>
+          <label><input type="radio" name="scope" value="BOTH" th:checked="${editScope == 'BOTH'}">Cả hai</label>
+        </div>
+      </fieldset>
       <p class="muted" id="filter-draft-status" role="status"
          th:text="${draftInclude != null ? 'Bản nháp chưa được lưu. Sửa lỗi rồi bấm Lưu và xem thử.' : 'Chọn gợi ý hoặc nhập từ khóa, sau đó bấm Lưu và xem thử để áp dụng.'}"></p>
       <div id="suggestions" class="stack" hidden>
@@ -46,7 +57,8 @@
         </div>
         <div class="actions" id="keywords"></div>
       </div>
-      <p class="muted" id="rule-help">Mỗi dòng một từ hoặc cụm từ. Không phân biệt chữ hoa, có phân biệt dấu tiếng Việt. Từ loại trừ được ưu tiên.</p>
+      <p class="muted" id="rule-help">Mỗi dòng một từ hoặc cụm từ. Nếu có từ muốn xem, nội dung phải khớp ít nhất một từ. Từ loại trừ luôn được ưu tiên. Xóa hết cả hai ô và lưu để tắt lọc.</p>
+      <p class="muted">Lọc nguyên từ hoặc cụm trong tiêu đề và trích đoạn báo, hoặc tiêu đề và tên kênh YouTube. Không phân biệt hoa thường, có phân biệt dấu tiếng Việt.</p>
       <div class="field"><label for="include">Muốn xem</label>
         <textarea id="include" aria-describedby="rule-help" name="include" rows="5" maxlength="8000" placeholder="Ví dụ: Java" th:text="${include}"></textarea>
       </div>
@@ -56,9 +68,26 @@
       <div><button>Lưu và xem thử</button></div>
     </form>
     </div>
-    <section aria-labelledby="preview-heading">
+    <div class="stack">
+    <section th:if="${filterScope != 'RSS'}" class="panel stack" aria-labelledby="video-preview-heading">
+      <h2 id="video-preview-heading">Kết quả trên YouTube</h2>
+      <p>Trang Video hiển thị các video qua bộ lọc đã lưu. Khi lọc riêng YouTube, các bài báo RSS không bị ảnh hưởng.</p>
+      <div><a class="button button--light" th:href="@{/videos}">Xem kết quả ở Video</a></div>
+    </section>
+    <section th:if="${filterScope != 'YOUTUBE'}" aria-labelledby="preview-heading">
       <div class="section-label"><h2 id="preview-heading">Xem thử từ khóa đã lưu</h2></div>
-      <div class="empty" th:if="${page.empty}">
+      <p class="muted">Chỉ xem thử báo RSS ở đây. Bài gắn nhãn Ẩn không xuất hiện trong danh sách bài báo trên Bản tin.</p>
+      <nav class="actions" aria-label="Chế độ xem thử">
+        <a class="button button--light" th:href="@{/filters(view=all)}"
+           th:attr="aria-current=${!excludedOnly ? 'page' : null}">Tất cả bài</a>
+        <a class="button button--light" th:href="@{/filters(view=excluded)}"
+           th:attr="aria-current=${excludedOnly ? 'page' : null}">Chỉ bài khớp từ loại trừ</a>
+      </nav>
+      <div class="empty" th:if="${page.empty and excludedOnly}">
+        <h3 th:text="${page.number == 0 ? 'Không có bài báo khớp từ loại trừ đã lưu' : 'Không còn bài trên trang này'}"></h3>
+        <a th:href="@{/filters(view=all)}">Xem tất cả bài</a>
+      </div>
+      <div class="empty" th:if="${page.empty and !excludedOnly}">
         <h3>Chưa có bài từ các nguồn đang theo dõi</h3>
         <a class="button button--light" th:href="@{/sources}">Chọn nguồn và đồng bộ</a>
       </div>
@@ -67,14 +96,17 @@
           <span class="tag" th:classappend="${row.decision.show} ? 'tag--ok'" th:text="${row.decision.show ? 'Hiển thị' : 'Ẩn'}"></span>
           <h3 th:text="${row.item.title ?: row.item.excerpt}"></h3>
           <p class="muted" th:text="${row.decision.reason}"></p>
+          <p class="preview-excerpt" th:if="${!#strings.isEmpty(row.item.title) and !#strings.isEmpty(row.item.excerpt)}"
+             th:text="${row.item.excerpt}"></p>
         </article>
       </div>
       <nav class="pager" aria-label="Phân trang xem thử" th:if="${page.hasPrevious() or page.hasNext()}">
-        <a th:if="${page.hasPrevious()}" th:href="@{/filters(page=${page.number - 1})}">← Trước</a>
+        <a th:if="${page.hasPrevious()}" th:href="@{/filters(view=${previewView},page=${page.number - 1})}">← Trước</a>
         <span th:text="${'Trang ' + (page.number + 1)}"></span>
-        <a th:if="${page.hasNext()}" th:href="@{/filters(page=${page.number + 1})}">Sau →</a>
+        <a th:if="${page.hasNext()}" th:href="@{/filters(view=${previewView},page=${page.number + 1})}">Sau →</a>
       </nav>
     </section>
+    </div>
   </div>
 </main>
 </body></html>

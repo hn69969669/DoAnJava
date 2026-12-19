@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "tasks": [
+    {
+      "id": "QA-01",
+      "kind": "verify",
+      "priority": 10,
+      "needs": [],
+      "criteria": [
+        "Build Java 21; giữ toàn bộ kiểm thử.",
+        "Chạy JAR demo trên cổng động, kiểm tra theo dõi → đồng bộ hai lượt → bộ lọc → phiên đọc → video offline."
+      ]
+    },
+    {
+      "id": "QA-02",
+      "kind": "agent",
+      "priority": 20,
+      "needs": [
+        "QA-01"
+      ],
+      "paths": [
+        "Others/tests/",
+        "docs/",
+        "Others/kiem-thu/evidence/"
+      ],
+      "criteria": [
+        "Viết kiểm thử hồi quy độc lập cho giới hạn phiên đọc 5/10/20 và từ chối số ngoài tập.",
+        "Viết kiểm thử xung đột GUID/URL trên dữ liệu giả; giữ hai bài gốc và ghi nhận xung đột.",
+        "Không sửa mã chạy thật trong thẻ này; nếu phát hiện lỗi, ghi ca tái hiện trong báo cáo và mở thẻ riêng sau review."
+      ]
+    },
+    {
+      "id": "QA-03",
+      "kind": "agent",
+      "priority": 30,
+      "needs": [
+        "QA-02"
+      ],
+      "paths": [
+        "Others/tests/",
+        "docs/",
+        "Others/kiem-thu/evidence/"
+      ],
+      "criteria": [
+        "Thêm kiểm thử tự động nâng H2 file từ V1 lên V4 với dữ liệu mẫu do test tạo, bảo toàn 4 bài và nguồn đã theo dõi.",
+        "Chạy theo lệnh verify chuẩn. Không chạm DB cá nhân, không sửa migration V1–V4."
+      ]
+    },
+    {
+      "id": "M4-LIVE",
+      "kind": "manual",
+      "priority": 40,
+      "needs": [
+        "QA-01"
+      ],
+      "gate": "Cần khóa YouTube của dự án được phép dùng và một Channel ID công khai; chỉ đưa khóa vào môi trường an toàn."
+    },
+    {
+      "id": "M5-LAODONG",
+      "kind": "manual",
+      "priority": 50,
+      "needs": [
+        "QA-01"
+      ],
+      "gate": "Cần URL/feed được Lao Động công bố và xác minh HTTP/XML, không vượt kiểm tra truy cập."
+    },
+    {
+      "id": "M5-REDDIT",
+      "kind": "manual",
+      "priority": 60,
+      "needs": [
+        "QA-01"
+      ],
+      "gate": "Cần phê duyệt của Reddit và OAuth; xác minh quyền xử lý/xóa dữ liệu."
+    },
+    {
+      "id": "M5-X",
+      "kind": "manual",
+      "priority": 70,
+      "needs": [
+        "QA-01"
+      ],
+      "gate": "Cần quyền API, giới hạn ngân sách được duyệt và phương án xử lý bài gỡ."
+    },
+    {
+      "id": "SETUP-A",
+      "kind": "manual",
+      "priority": 80,
+      "needs": [],
+      "title": "JDK, Wrapper và README",
+      "owner": null,
+      "reviewer": null,
+      "pr": null,
+      "paths": [
+        "pom.xml",
+        "mvnw",
+        "mvnw.cmd",
+        ".mvn/",
+        ".gitattributes",
+        "CHAY_DEMO.cmd",
+        "Others/automation/verify.py",
+        "README.md",
+        "Others/tai-lieu/CHAY_CLOUD.md",
+        "docs/KE_HOACH.md",
+        "docs/HUONG_DAN_HOC.md"
+      ],
+      "gate": "Người phụ trách và reviewer xác nhận nghiệm thu theo CONTRIBUTING.md.",
+      "criteria": [
+        "Build từ cache rỗng trong đường dẫn có dấu/khoảng trắng.",
+        "Java 17 bị chặn ở validate, Java 21 chạy JAR demo."
+      ]
+    },
+    {
+      "id": "SETUP-B",
+      "kind": "manual",
+      "priority": 90,
+      "needs": [],
+      "title": "Profile, an toàn dữ liệu và kiểm thử",
+      "owner": null,
+      "reviewer": null,
+      "pr": null,
+      "paths": [
+        ".gitignore",
+        ".env.example",
+        "Others/tests/",
+        "docs/THIET_KE_KY_THUAT.md",
+        "docs/SAN_PHAM.md",
+        "Others/kiem-thu/evidence/"
+      ],
+      "gate": "Người phụ trách và reviewer xác nhận nghiệm thu theo CONTRIBUTING.md.",
+      "criteria": [
+        "H2 test tách DB cá nhân; giữ migration V1–V5.",
+        "Kiểm thử đồng bộ lặp, nguồn lỗi, Đọc sau, phiên đọc và nâng DB."
+      ]
+    },
+    {
+      "id": "SETUP-C",
+      "kind": "manual",
+      "priority": 100,
+      "needs": [
+        "SETUP-A",
+        "SETUP-B"
+      ],
+      "title": "CI và diễn tập máy thứ hai",
+      "owner": null,
+      "reviewer": null,
+      "pr": null,
+      "paths": [
+        ".github/workflows/java-ci.yml",
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        "Others/automation/backlog.json",
+        "Others/automation/run.py",
+        "TIEN_DO.md"
+      ],
+      "gate": "Người phụ trách và reviewer xác nhận nghiệm thu theo CONTRIBUTING.md.",
+      "criteria": [
+        "CI Windows và Linux qua Wrapper.",
+        "Một thành viên khác tự chạy từ README; ghi thời gian, vướng mắc và kết quả."
+      ]
+    }
+  ]
+}

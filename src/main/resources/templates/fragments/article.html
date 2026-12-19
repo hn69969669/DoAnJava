@@ -3,7 +3,7 @@
 <body>
 <article class="story" th:fragment="card(row, first)" th:with="item=${row.item}"
          th:classappend="${first and page.number == 0 and !isSaved} ? 'story--lead'"
-         th:attr="data-item-id=${item.id}">
+         th:attr="data-item-id=${item.id},data-article-language=${item.language}">
   <button class="cover" th:if="${item.coverUrl != null or (demo and first)}" data-read aria-label="Đọc bài">
     <img th:src="${demo ? '/editorial-desk.webp' : item.coverUrl}" alt="" referrerpolicy="no-referrer"
          th:attr="loading=${first ? 'eager' : 'lazy'}">
@@ -11,11 +11,12 @@
   <div class="story__copy">
     <div class="story__meta">
       <span class="story__publisher" th:text="${item.publisher}"></span>
+      <span class="story__language muted" th:if="${item.language == 'en'}">Tiếng Anh</span>
       <time th:if="${item.publishedAt != null}" th:attr="datetime=${item.publishedAt}"
             th:text="${dateFormat.format(item.publishedAt)}"></time>
     </div>
-    <h3><button class="headline" data-read th:text="${item.title ?: 'Bài không có tiêu đề'}"></button></h3>
-    <p class="story__excerpt" th:if="${item.excerpt != null}" th:text="${item.excerpt}"></p>
+    <h3><button class="headline" data-read th:lang="${item.language}" th:text="${item.title ?: 'Bài không có tiêu đề'}"></button></h3>
+    <p class="story__excerpt" th:lang="${item.language}" th:if="${item.excerpt != null}" th:text="${item.excerpt}"></p>
     <details class="provenance">
       <summary th:text="${isFeed ? 'Nguồn và lý do hiển thị' : 'Nguồn bài viết'}"></summary>
       <a class="original" th:unless="${demo}" th:href="${item.originalUrl}" target="_blank" rel="noopener noreferrer">Bài gốc ↗</a>

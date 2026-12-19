@@ -14,6 +14,11 @@
   <p class="notice" role="status" th:if="${notice}" th:text="${notice}"></p>
   <section class="feed-head" th:if="${isFeed}">
     <h1 th:text="${heading}">Bản tin</h1>
+    <button id="open-setup" type="button" class="button--light button--small" hidden
+            aria-expanded="false" aria-controls="home-setup">Thiết lập</button>
+    <button id="open-interest" type="button" class="button--ghost button--small" hidden
+            th:if="${!hasSavedFilter and !hasQuery and selected == null and page.number == 0}"
+            aria-controls="interest-setup">Gợi ý theo sở thích</button>
     <form th:replace="~{fragments/video :: search}"></form>
     <form th:unless="${followedSources.empty}" method="post" th:action="@{/sources/refresh-home}">
       <input type="hidden" name="source" th:if="${selected != null}" th:value="${selected}">
@@ -26,6 +31,52 @@
       <button data-mode="watch" aria-pressed="false">Chỉ xem</button>
     </div>
   </section>
+  <section id="home-setup" class="panel stack" th:if="${isFeed}" hidden aria-labelledby="setup-title"
+           th:attr="data-first=${!hasQuery and selected == null and page.number == 0}">
+    <div class="section-label">
+      <h2 id="setup-title" tabindex="-1">Bắt đầu với Góc Tin</h2>
+      <button class="button--ghost button--small" id="close-setup" type="button">Đã hiểu</button>
+    </div>
+    <div class="setup-options">
+      <div><h3>Đọc báo</h3>
+        <p>Chọn nguồn tin và đặt lịch cập nhật. Dùng Bộ lọc để chọn chủ đề yêu thích.</p>
+        <div class="actions"><a th:href="@{/sources}">Chọn nguồn</a><a th:href="@{/filters}">Bộ lọc</a></div>
+      </div>
+      <div th:unless="${demo}"><h3>Xem YouTube</h3>
+        <p>Kết nối Google để xem kênh đã đăng ký. Chỉ cần khóa API khi thêm kênh công khai riêng.</p>
+        <div class="actions"><a th:href="@{/videos#youtube-personal}">Kết nối Google</a>
+          <a th:href="@{/videos#youtube-credentials}">Nhập khóa API</a></div>
+      </div>
+      <div><h3>Chỉnh giao diện</h3>
+        <p>Chọn sáng, tối, giấy ấm hoặc theo hệ thống. Dùng nút Aa để đổi phông và cỡ chữ.</p>
+        <div class="actions"><button type="button" data-open-appearance hidden class="button--light button--small">Chọn giao diện</button>
+          <a th:href="@{/huong-dan}">Hướng dẫn</a></div>
+      </div>
+    </div>
+  </section>
+  <section id="interest-setup" class="panel stack" hidden
+           th:if="${isFeed and !hasSavedFilter and !hasQuery and selected == null and page.number == 0}"
+           aria-labelledby="interest-heading">
+    <div class="section-label">
+      <h2 id="interest-heading" tabindex="-1">Bạn thích đọc và xem gì nhất?</h2>
+      <button id="interest-skip" class="button--ghost button--small" type="button">Bỏ qua</button>
+    </div>
+    <p>Chọn một hoặc nhiều chủ đề để tạo bộ lọc. Bạn sẽ xem lại từ khóa và chọn lọc báo RSS, YouTube hoặc cả hai trước khi lưu.</p>
+    <div class="actions" id="interest-topics" role="group" aria-label="Chủ đề yêu thích"></div>
+    <p class="muted" id="interest-terms" role="status"></p>
+    <div class="actions">
+      <a class="button" id="interest-review" th:href="@{/filters}">Tự chọn từ khóa</a>
+      <div class="actions" th:if="${followedSources.empty}">
+        <a th:href="@{/sources}" th:text="${demo ? 'Khám phá báo mẫu' : 'Chọn trong 4 báo'}"></a>
+        <a th:href="@{/videos}">Chọn kênh YouTube</a>
+      </div>
+      <div class="actions" th:unless="${followedSources.empty}">
+        <span class="muted">Tìm thử ngay:</span>
+        <span class="actions" id="interest-search" th:attr="data-home=@{/}"></span>
+      </div>
+    </div>
+  </section>
+  <noscript th:if="${isFeed and !hasSavedFilter}"><p><a th:href="@{/filters}">Chọn từ khóa và nguồn muốn lọc</a></p></noscript>
   <p th:if="${isFeed and (rssProgress.running or (notice == null and !rssProgress.message.isEmpty()))}"
      class="notice" role="status" th:attr="data-sync-running=${rssProgress.running},data-sync-url=@{/sources/progress}"
      th:text="${rssProgress.message}"></p>
@@ -34,19 +85,35 @@
     <p>Các bài bạn đã lưu để quay lại đọc.</p>
   </div>
 
+  <section class="feed-head" th:if="${view == 'archive'}">
+    <h1 th:text="${heading}"></h1>
+    <p>Tìm theo tiêu đề hoặc trích đoạn trong các bài RSS đã tải, kể cả nguồn đã bỏ theo dõi.</p>
+    <form class="global-search" role="search" method="get" th:action="@{/archive}">
+      <input name="q" type="search" maxlength="120" aria-label="Tiêu đề hoặc trích đoạn"
+             placeholder="Nhập tiêu đề hoặc trích đoạn" th:value="${q}">
+      <button type="submit">Tìm bài</button>
+      <a th:if="${!q.isBlank()}" th:href="@{/archive}">Xóa</a>
+    </form>
+  </section>
+
   <div class="reader-layout" th:classappend="${!isFeed} ? 'reader-layout--single'">
     <section class="video-stream" th:if="${isFeed}">
+      <p th:if="${youtubeFilterActive}" class="muted">Đang lọc video theo tiêu đề và tên kênh. <a th:href="@{/filters}">Sửa bộ lọc</a></p>
       <section th:replace="~{fragments/video :: discover}"></section>
       <div class="section-label" th:unless="${personal and videos.empty}"><h2>Video mới</h2><a th:href="@{/videos}">Quản lý kênh</a></div>
       <details class="link-tool" th:unless="${demo}"><summary>Mở liên kết YouTube</summary>
         <form th:replace="~{fragments/video :: quick}"></form>
       </details>
-      <div class="empty" th:if="${videos.empty and !demo and !personal}">
-        <h2>Thêm video YouTube thật</h2>
-        <p>Mở trang Video để nhập khóa YouTube Data API và đồng bộ kênh công khai.</p>
-        <a th:href="@{/videos}">Cài đặt YouTube</a>
+      <div class="empty" th:if="${youtubeFilterEmpty}">
+        <h2>Không có video khớp bộ lọc</h2>
+        <p>Video vẫn được lưu. Thử bớt từ khóa hoặc chỉ lọc báo RSS.</p>
       </div>
-      <div class="empty" th:if="${videos.empty and demo}"><p>Chưa có video.</p>
+      <div class="empty" th:if="${videos.empty and !demo and !personal and !youtubeFilterEmpty}">
+        <h2>Video từ kênh đã đăng ký</h2>
+        <p>Kết nối Google chỉ đọc để tự lấy video từ các kênh bạn theo dõi. Không cần nhập mã từng kênh.</p>
+        <a href="/videos#youtube-personal">Kết nối YouTube</a>
+      </div>
+      <div class="empty" th:if="${videos.empty and demo and !youtubeFilterEmpty}"><p>Chưa có video.</p>
         <a th:href="@{/videos}">Nạp video mô phỏng</a>
       </div>
       <div class="card-grid" th:unless="${videos.empty}">
@@ -72,7 +139,7 @@
         <noscript><button>Lọc nguồn</button></noscript>
       </form>
       <a th:href="@{/filters}">Lọc từ khóa</a>
-      <a th:href="@{/sessions}">Bắt đầu phiên đọc</a>
+      <a th:href="@{/sessions(source=${selected})}">Bắt đầu phiên đọc</a>
     </div>
 
     <section class="reader-stories" aria-label="Danh sách bài">
@@ -91,7 +158,7 @@
           </div>
         </div>
       </div>
-      <p class="muted" th:if="${hasQuery and page.empty}">Không có bài báo khớp trong các nguồn và bộ lọc hiện tại.</p>
+      <p class="muted" th:if="${hasQuery and page.empty}">Không tìm thấy bài phù hợp.</p>
       <div class="empty" th:if="${isSaved and page.empty}">
         <h2>Chưa lưu bài nào</h2>
         <p>Lưu một bài từ Bản tin để tìm lại ở đây.</p>

@@ -31,12 +31,13 @@
       <p>Dữ liệu vẫn được giữ. Không thể đồng bộ các nguồn này. Bài chỉ thuộc các nguồn này không xuất hiện trong Bản tin hoặc phiên đọc mới. Bài đã lưu và còn khả dụng vẫn hiện ở Đọc sau.</p>
     </div>
     <div th:if="${databaseUrl}" class="notice" role="status">
-      <p>Đã tạo DB thử. Dùng các tham số dưới đây khi chạy JAR trên cổng khác.</p>
-      <code th:text="${demo ? '--spring.profiles.active=demo' : '--spring.profiles.active=default'}"></code>
-      <code>--app.sync.scheduled-enabled=false</code>
-      <code>--GOCTIN_YOUTUBE_SYNC_ENABLED=false</code>
-      <code style="overflow-wrap:anywhere" th:text="${'--spring.datasource.url=' + databaseUrl}"></code>
-      <p>Đặt toàn bộ tham số --spring.datasource.url trong dấu ngoặc kép. Kiểm tra nguồn, bộ lọc, bài đã lưu và phiên đọc trước khi chuyển sang DB mới. DB cũ vẫn ở vị trí ban đầu.</p>
+      <p th:text="${'Đã tạo DB thử. Hồ sơ thử ' + previewName + ' · ' + articleCount + ' bài RSS.'}"></p>
+      <p>Mở PowerShell trong thư mục chứa JAR với Java 21. Chạy lệnh sau rồi vào http://127.0.0.1:8097 khi máy chủ đã sẵn sàng.</p>
+      <code style="overflow-wrap:anywhere" th:text="${previewCommand}"></code>
+      <details><summary>Tham số cơ sở dữ liệu thử</summary>
+        <code style="overflow-wrap:anywhere" th:text="${'--spring.datasource.url=' + databaseUrl}"></code>
+      </details>
+      <p>Kiểm tra nguồn, bộ lọc, bài đã lưu và phiên đọc. Nhấn Ctrl+C để dừng bản thử. Thư viện chính vẫn ở vị trí ban đầu.</p>
     </div>
   </section>
 </main>

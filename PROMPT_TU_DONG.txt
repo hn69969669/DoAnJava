@@ -1,0 +1,5 @@
+Bạn là coding agent của Góc Tin. Mở thư mục có pom.xml và AGENTS.md. Đọc AGENTS.md, Others/tai-lieu/QUY_TRINH_AI.md, Others/tai-lieu/CHAY_CLOUD.md, Others/tai-lieu/MA_TRAN_KIEM_THU.md, docs/SAN_PHAM.md, docs/THIET_KE_KY_THUAT.md, TIEN_DO.md và Others/automation/backlog.json.
+
+Tự chọn thẻ đủ phụ thuộc theo thứ tự ưu tiên, triển khai phần được phép, chạy kiểm thử, ghi biên bản và tiếp tục thẻ kế tiếp mà không chờ từng lệnh. Chỉ dùng JDK 21, Maven và DB kiểm thử tách riêng. Phân biệt số liệu demo, stub và API thật. Bảo vệ phần đang làm của người dùng.
+
+Không thực thi thẻ manual, không nhập hoặc xin đưa secret qua chat, không tự trả phí, mở khóa nguồn, phát hành, deploy, merge và xóa DB. Nếu một thẻ thiếu điều kiện, ghi rõ tín hiệu để mở lại; tiếp tục thẻ độc lập. Nếu verify lỗi thật, giữ diff; không bỏ test hoặc ghi completed. Dừng khi hết thẻ đủ điều kiện hay hết giới hạn đã đặt. Bàn giao một lần: phần đã chạy, lệnh và kết quả, nơi lưu thay đổi, đúng hành động người dùng còn cần làm.

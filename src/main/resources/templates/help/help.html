@@ -19,6 +19,7 @@
     <p th:if="${demo}">Thử đọc và lưu bài bằng dữ liệu có sẵn. Các thao tác mẫu không thay đổi thư viện tin thật.</p>
     <nav class="actions help-jump" aria-label="Các mục hướng dẫn">
       <a href="#doc-bao">Đọc báo</a>
+      <a href="#doc-bao-tieng-anh">Báo tiếng Anh</a>
       <a href="#xem-video">Xem video</a>
       <a href="#xem-lai">Xem lại lịch sử</a>
       <a href="#tuy-chinh">Tùy chỉnh</a>
@@ -38,16 +39,17 @@
       <li class="panel help-step">
         <span class="help-number" aria-hidden="true">2</span>
         <h3>Đọc, rồi lọc khi cần</h3>
-        <p>Trong <strong>Bản tin</strong>, bấm <strong>Đọc tại đây</strong> để mở bài. Ở <strong>Bộ lọc</strong>, nhập mỗi dòng một cụm muốn xem hoặc loại, rồi bấm <strong>Lưu và xem thử</strong> để xem lý do.</p>
+        <p>Trên <strong>Bản tin</strong>, chọn chủ đề yêu thích để xem gợi ý từ khóa, hoặc <strong>Bỏ qua</strong> để đọc ngay. Bấm <strong>Đọc tại đây</strong> để mở bài.</p>
+        <p>Ở <strong>Bộ lọc</strong>, chọn Báo RSS, YouTube hoặc Cả hai. Ví dụ, để ẩn video PUBG nhưng vẫn đọc báo về trò chơi này, chọn YouTube và nhập PUBG vào ô Loại trừ. Bấm <strong>Lưu và xem thử</strong>. Báo được xem thử tại đây, còn video ở trang <strong>Video</strong>.</p>
         <div class="actions">
           <a class="button button--light" th:href="@{/}">Mở Bản tin</a>
-          <a th:href="@{/filters}">Mở Bộ lọc</a>
+          <a th:href="@{/filters} + '#edit-filters-heading'">Mở Bộ lọc và gợi ý</a>
         </div>
       </li>
       <li class="panel help-step">
         <span class="help-number" aria-hidden="true">3</span>
         <h3>Lưu bài hoặc đọc theo phiên</h3>
-        <p>Bấm <strong>Để đọc sau</strong> để mở lại bài. Muốn giới hạn số bài, mở <strong>Phiên đọc</strong> và chọn 5, 10 hoặc 20 bài. Phiên lấy ít hơn nếu không đủ bài chưa đọc.</p>
+        <p>Bấm <strong>Để đọc sau</strong> để mở lại bài. Muốn giới hạn số bài, mở <strong>Phiên đọc</strong> và chọn từ 1 đến 20 bài. Bạn có thể chọn nguồn, thêm từ khóa riêng và xem trước danh sách. Phiên lấy ít hơn nếu không đủ bài chưa đọc.</p>
         <div class="actions">
           <a class="button button--light" th:href="@{/saved}">Mở Đọc sau</a>
           <a th:href="@{/sessions}">Mở Phiên đọc</a>
@@ -61,22 +63,49 @@
   </section>
 
   <div class="help-topics">
+
+    <section class="panel stack help-topic" aria-labelledby="doc-bao-tieng-anh">
+      <h2 id="doc-bao-tieng-anh">Đọc và nghe báo tiếng Anh</h2>
+      <p>Vào <a th:href="@{/sources}">Nguồn</a>, theo dõi báo tiếng Anh bạn muốn và đồng bộ. Mở một bài bằng <strong>Đọc tại đây</strong>,
+        rồi chọn <strong>Tiếng Anh</strong>, <strong>Tiếng Việt</strong> hoặc <strong>Song ngữ</strong>.</p>
+      <p><strong>Nghe</strong> dùng giọng có sẵn trên trình duyệt hoặc thiết bị. Bản dịch và giọng đọc chỉ dùng tiêu đề và đoạn tóm tắt từ RSS,
+        không thay cho toàn văn ở trang báo.</p>
+      <details th:unless="${demo}">
+        <summary>Cách bật dịch khi chưa có bản tiếng Việt</summary>
+        <p>Dịch mặc định tắt. Bật <a href="https://console.cloud.google.com/apis/library/translate.googleapis.com">Cloud Translation API</a>
+          trên dự án Google Cloud, kiểm tra billing và tạo khóa chỉ dùng cho API đó. Đây không phải khóa YouTube.
+          Trong PowerShell, ở thư mục Góc Tin, chạy:</p>
+        <pre><code>$env:GOCTIN_TRANSLATION_ENABLED = 'true'
+$env:GOCTIN_TRANSLATION_PROVIDER = 'google'
+$secret = Read-Host 'Khoa Cloud Translation API' -AsSecureString
+$env:GOCTIN_TRANSLATION_GOOGLE_API_KEY = [System.Net.NetworkCredential]::new('', $secret).Password
+.\chay-goc-tin.cmd</code></pre>
+        <p>Nếu chạy từ mã nguồn, thay dòng cuối bằng lệnh Java bạn thường dùng. Chỉ gửi tiêu đề và trích đoạn khi bạn yêu cầu dịch.
+          Không đưa khóa vào Git hoặc chat. Nếu dùng LibreTranslate riêng, xem mục đọc báo tiếng Anh trong <code>docs/chay-goc-tin.md</code>.</p>
+      </details>
+      <p th:if="${demo}" class="muted">Chế độ mẫu không gọi dịch vụ dịch qua mạng.</p>
+    </section>
+
     <section class="panel stack help-topic" aria-labelledby="xem-video">
       <h2 id="xem-video">Xem video đúng cách</h2>
+      <p th:unless="${demo}">Để xem kênh đã đăng ký, vào <a href="/videos#youtube-personal">Video → Kênh đã đăng ký</a>.
+        Chọn <strong>Dùng kết nối đã lưu trên máy</strong> nếu có. Nếu chưa có, chọn tệp JSON OAuth loại Desktop app theo hướng dẫn tại đó,
+        bấm <strong>Kết nối với Google</strong> rồi cấp quyền chỉ đọc. Mục <strong>Dành cho bạn</strong> tự tải video, không cần API key.</p>
       <p th:unless="${demo}">Đã có liên kết? Chọn <strong>Video → Mở liên kết YouTube</strong>. Cách này không cần khóa API; chỉ video cho phép nhúng mới phát trong Góc Tin.</p>
       <p th:if="${demo}">Vào <strong>Video</strong>, chọn <strong>Nạp video mô phỏng</strong>. Bạn thấy hai thẻ mẫu, không phát YouTube thật trong chế độ này.</p>
       <details th:unless="${demo}">
         <summary>Đồng bộ video từ kênh công khai</summary>
         <ol>
           <li><a href="https://developers.google.com/youtube/data/guides/authentication#project-setup">Bật YouTube Data API v3 và tạo API key</a> trong dự án Google Cloud được phép dùng.</li>
-          <li>Trong <strong>Video → Khóa API YouTube</strong>, nhập khóa rồi bấm <strong>Lưu khóa</strong>. Bước này chưa thử khóa với Google.</li>
+          <li>Trong <strong>Video → Kênh YouTube công khai → Khóa API YouTube</strong>, nhập khóa rồi bấm <strong>Lưu khóa</strong>. Bước này chưa thử khóa với Google.</li>
           <li>Nhập <strong>Channel ID công khai</strong> bắt đầu bằng <code>UC</code>, không phải <code>@handle</code>, rồi bấm <strong>Đồng bộ kênh</strong>.</li>
         </ol>
         <p>Khóa lưu theo tài khoản hệ điều hành, không nằm trong gói sao lưu đọc tin. Không gửi khóa qua chat. Bộ chạy Windows thử cập nhật các kênh đã thêm khoảng 30 phút một lần khi còn mở và có khóa.</p>
       </details>
       <details th:unless="${demo}">
         <summary>Video từ những kênh đã đăng ký</summary>
-        <p>Mục <strong>Dành cho bạn</strong> dùng OAuth chỉ đọc, phải cấu hình riêng. API key của kênh công khai không thay thế OAuth. Góc Tin không đăng ký hoặc hủy đăng ký kênh thay bạn.</p>
+        <p>Chọn <strong>Tất cả kênh</strong> để lọc theo một kênh. Chọn <strong>Cập nhật ngay</strong> để kiểm tra thay đổi đăng ký.
+          Góc Tin không đăng ký hoặc hủy đăng ký kênh thay bạn. Nếu Google báo hết hạn, mở <strong>Kết nối lại hoặc ngắt kết nối</strong> và bấm <strong>Kết nối lại</strong>.</p>
       </details>
       <div class="actions"><a class="button button--light" th:href="@{/videos}">Mở Video</a></div>
     </section>

@@ -1,33 +1,51 @@
-name: Góc Tin | Java 21
-on: [push, pull_request, workflow_dispatch]
+name: Goc Tin Java 21
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: java-ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
-    name: Maven verify (${{ matrix.os }})
+    name: Java 21 verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Góc Tin sạch
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          path: Góc Tin sạch
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-      - name: Maven verify on Windows
-        if: runner.os == 'Windows'
-        run: .\mvnw.cmd --batch-mode --no-transfer-progress verify
-      - name: Maven verify on Linux
-        if: runner.os == 'Linux'
-        run: sh ./mvnw --batch-mode --no-transfer-progress verify
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build and verify demo with the Maven Wrapper
+        env:
+          MAVEN_USER_HOME: ${{ runner.temp }}/goctin-wrapper
+          MAVEN_OPTS: -Dmaven.repo.local=${{ runner.temp }}/goctin-m2
+        run: python Others/automation/verify.py
+      - name: Verify workflow and manual YouTube acceptance tools
+        run: python -B -X utf8 -m unittest discover -s Others/automation -p 'test_*.py'
+      - name: Verify portable package guardrails
+        run: python -B -X utf8 -m unittest discover -s Others/tests/python -p 'test_*.py'
+      - name: Check three modes and isolated libraries
+        run: python -B -X utf8 Others/automation/verify_libraries.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test lịch sử và khôi phục video
-        run: node --test src/test/js/reading-history-store.test.cjs src/test/js/youtube-playback-history.test.mjs
+      - name: Test reader, setup and player
+        run: node --test src/test/js/article-languages.test.cjs src/test/js/interest-setup.test.cjs src/test/js/reading-history-store.test.cjs src/test/js/youtube-playback-history.test.mjs

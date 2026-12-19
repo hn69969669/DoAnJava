@@ -11,21 +11,29 @@
   <div class="feed-head" th:if="${personal}"><h1>Video</h1>
     <form th:replace="~{fragments/video :: search}"></form>
     <a th:unless="${library.empty}" href="#video-library">Đến thư viện đã đồng bộ</a>
-    <a href="#manage-channels">Quản lý kênh</a>
+    <a href="#manage-channels">Kênh công khai</a>
   </div>
-  <section th:replace="~{fragments/video :: discover}"></section>
   <div th:unless="${personal}" class="page-intro"><h1>Video</h1><p>Video mới từ các kênh YouTube bạn chọn.</p></div>
+  <p class="muted" th:if="${youtubeFilterActive}">Đang lọc video theo tiêu đề và tên kênh.
+    <a th:href="@{/filters}">Sửa bộ lọc</a></p>
+  <section th:replace="~{fragments/youtube-connection :: connection}"></section>
+  <section th:replace="~{fragments/video :: discover}"></section>
+  <details class="link-tool" th:unless="${demo}"><summary>Mở liên kết YouTube</summary>
+    <form th:replace="~{fragments/video :: quick}"></form>
+  </details>
   <p th:if="${notice}" class="notice" role="status" th:text="${notice}"></p>
-  <div id="manage-channels" class="video-layout">
+  <details id="manage-channels" class="manual-channels" th:remove="${demo ? 'tag' : 'none'}"
+           th:attr="open=${manualPage or keyNotice != null or notice != null or (!personal and !channels.empty) ? 'open' : null}">
+    <summary th:unless="${demo}">Kênh YouTube công khai · tùy chọn, dùng API key và Channel ID</summary>
+    <p class="muted" th:unless="${demo}">Chỉ để thêm từng kênh riêng. Nếu muốn xem video từ tài khoản của bạn,
+      hãy chọn <a href="#youtube-personal">Kênh đã đăng ký</a>.</p>
+  <div class="video-layout">
     <aside class="panel channel-panel" aria-labelledby="channel-heading">
-      <details class="link-tool" th:unless="${demo}"><summary>Mở liên kết YouTube</summary>
-        <form th:replace="~{fragments/video :: quick}"></form>
-      </details>
-      <p th:if="${personal}" class="muted">Mục Dành cho bạn đọc các kênh đã đăng ký qua quyền OAuth chỉ đọc, tách biệt với đồng bộ kênh công khai bên dưới.</p>
       <div class="section-label"><h2 id="channel-heading" th:text="${demo ? 'Kênh YouTube' : 'Kênh YouTube công khai'}">Kênh YouTube</h2></div>
       <section class="youtube-credentials" id="youtube-credentials" aria-labelledby="youtube-key-heading" th:unless="${demo}">
         <h3 id="youtube-key-heading">Khóa API YouTube</h3>
-        <p class="notice" role="status" th:if="${keyNotice}" th:text="${keyNotice}"></p>
+        <p class="notice" role="status" th:if="${keyNotice}"><span th:text="${keyNotice}"></span>
+          <a href="#youtube-personal">Xem các kênh đã đăng ký</a></p>
         <p class="muted" id="youtube-key-help">Dùng khóa của dự án Google Cloud đã bật YouTube Data API v3. Không cần khóa để mở liên kết video.</p>
         <p class="muted" th:if="${!enabled and keyEditable}">Chưa có khóa. Lưu khóa, sau đó nhập Channel ID để đồng bộ.</p>
         <p class="muted" th:if="${enabled and keyEditable}">Đã lưu khóa trên máy này. Kết quả đồng bộ sẽ cho biết khóa có dùng được không.</p>
@@ -94,11 +102,16 @@
       </ul>
       <p class="muted" th:if="${!demo and !enabled and channels.empty}">Kênh bạn thêm sẽ xuất hiện ở đây.</p>
     </aside>
-    <section th:unless="${personal and library.empty}" class="video-library" aria-labelledby="video-library">
+    <section th:unless="${personal and library.empty and hiddenVideos == 0}" class="video-library" aria-labelledby="video-library">
       <div class="section-label"><h2 id="video-library" tabindex="-1">Video đã đồng bộ</h2>
         <span class="muted" th:unless="${library.empty}" th:text="${library.totalElements + ' video'}"></span>
       </div>
-      <div class="empty" th:if="${library.empty}"><h3>Chưa có video khả dụng</h3></div>
+      <div class="empty" th:if="${library.empty and hiddenVideos == 0}"><h3>Chưa có video khả dụng</h3></div>
+      <div th:if="${hiddenVideos > 0}" th:class="${library.empty ? 'empty' : 'muted'}">
+        <h3 th:if="${library.empty}">Không có video khớp bộ lọc</h3>
+        <p>Bộ lọc đã ẩn <span th:text="${hiddenVideos}"></span> video, không xóa khỏi thư viện.
+          <a th:href="@{/filters}">Sửa bộ lọc</a></p>
+      </div>
       <div class="card-grid card-grid--videos">
         <th:block th:each="video : ${library.content}">
           <article th:replace="~{fragments/video :: card(${video})}"></article>
@@ -111,5 +124,6 @@
       </nav>
     </section>
   </div>
+  </details>
 </main>
 </body></html>

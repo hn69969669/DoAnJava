@@ -1,4 +1,15 @@
 (() => {
+  // Signal a completed connection change, never send a token, channel or account identifier.
+  if (typeof BroadcastChannel !== 'undefined') {
+    const connection = new BroadcastChannel('goctin.youtube.connection');
+    connection.onmessage = event => {
+      if (event.data === 'changed') location.reload();
+    };
+    if (document.querySelector('#youtube-personal')?.dataset.accountChanged === 'true') {
+      connection.postMessage('changed');
+    }
+  }
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   const root = document.querySelector('#discover');
   if (!root) return;
   const storage = document.querySelector('.site-header')?.dataset.libraryStorage || 'goctin.';
@@ -13,7 +24,8 @@
   const query = fold(root.dataset.query || '');
   const words = (root.dataset.interests || '').split('\n').map(fold).filter(Boolean);
   const compact = () => root.closest('[data-layout=both]') !== null;
-  let clips = [], message = '', loading = true, limit, queue = [], playing;
+  let clips = [], message = '', loading = true, limit, queue = [], playing, channelCount = 0;
+  let pending = new Set(), withVideos = 0;
   const unavailable = new Set();
   const preferences = {};
   for (const key of ['later', 'hidden', 'opened']) {
@@ -110,10 +122,21 @@
     const list = ranked();
     grid.replaceChildren(...list.slice(0, limit).map(c => card(c, list)));
     more.hidden = list.length <= limit;
-    status.textContent = (loading && !clips.length ? 'Đang tải video từ YouTube…' :
-      !list.length ? (query ? 'Không có video khớp tìm kiếm.' : 'Chưa có video trong mục này.') :
-      list.length + ' video · ' + (channel.value ? '1 kênh' : new Set(list.map(c => c.channel)).size + ' kênh đăng ký'))
-      + (message ? ' ' + message : '');
+    const summary = [];
+    if (channelCount > 0) {
+      const processed = channelCount - pending.size;
+      summary.push('Đã xử lý ' + processed + '/' + channelCount + ' kênh đăng ký',
+        withVideos + ' có video', (processed - withVideos) + ' trống', pending.size + ' đang chờ');
+    }
+    if (list.length) summary.push(list.length + ' video' + (channel.value ? ' từ kênh đang chọn' : ''));
+    if (loading) summary.push('Đang cập nhật…');
+    if (channel.value && pending.has(channel.value)) {
+      summary.push('Kênh đang chờ tải video.');
+    } else if (!list.length && !loading && !message) {
+      summary.push(query ? 'Không có video khớp tìm kiếm.' : 'Chưa có video trong mục này.');
+    }
+    if (message) summary.push(message);
+    status.textContent = summary.join(' · ');
   }
   more.onclick = () => { limit += compact() ? 6 : 24; render(); };
   order.onchange = channel.onchange = () => render(true);
@@ -200,15 +223,24 @@
   async function load() {
     let delay = 900000;
     try {
-      const response = await fetch('/videos/discover');
+      const response = await fetch('/videos/discover', {cache: 'no-store'});
       if (!response.ok) throw new Error();
       const data = await response.json();
       loading = data.loading;
+      pending = new Set((data.channelOptions || []).filter(item => item.pending).map(item => item.id));
+      withVideos = (data.channelOptions || []).filter(item => item.hasVideos).length;
       message = data.message;
       clips = data.clips.map(c => ({...c, time: Date.parse(c.published) || 0, search: fold(c.title + ' ' + c.publisher)}));
       const previous = channel.value;
       channel.options.length = 1;
-      const publishers = new Map(clips.map(c => [c.channel, c.publisher]));
+      // Keep every subscription selectable even while a channel is loading or has no public clips.
+      const publishers = new Map((data.channelOptions || []).map(c => [c.id, c.title || c.id]));
+      for (const clip of clips) {
+        if (!publishers.has(clip.channel) || publishers.get(clip.channel) === clip.channel) {
+          publishers.set(clip.channel, clip.publisher || clip.channel);
+        }
+      }
+      channelCount = Math.max(publishers.size, data.channels || 0);
       for (const [id, name] of publishers) channel.add(new Option(name, id));
       if (publishers.has(previous)) channel.value = previous;
       if (loading) delay = 2000;

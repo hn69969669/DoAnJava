@@ -9,11 +9,30 @@
   <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
   <div class="page-intro"><h1>Phiên đọc</h1><p>Chọn số bài và đọc từng bài theo thứ tự.</p></div>
   <p class="notice" role="status" th:if="${notice}" th:text="${notice}"></p>
-  <form class="panel stack" th:unless="${sessionView}" method="post" th:action="@{/sessions}">
-    <div class="field"><label for="size">Số bài muốn đọc</label>
-      <select name="size" id="size"><option>5</option><option>10</option><option>20</option></select>
+  <form id="session-builder" class="panel stack" th:unless="${sessionView}" method="post" th:action="@{/sessions}">
+    <p>Chỉ dùng cho phiên này. Từ khóa khớp trọn từ. Ô tìm kiếm tạm trên Bản tin không áp dụng ở đây.</p>
+    <fieldset class="stack"><legend>Nguồn đang theo dõi</legend>
+      <a th:if="${targets.empty}" th:href="@{/sources}">Chọn nguồn và đồng bộ trước khi đọc</a>
+      <label th:each="target : ${targets}">
+        <input type="checkbox" name="sources" th:value="${target.id}" th:checked="${criteria.sources.contains(target.id)}">
+        <span th:text="${target.publisher + ' · ' + target.label}"></span>
+      </label>
+    </fieldset>
+      <th:block th:replace="~{fragments/keywords :: fields}"></th:block>
+    <div class="field"><label for="size">Số bài muốn đọc (1–20)</label>
+      <div class="actions"><input type="number" name="size" id="size" min="1" max="20" required th:value="${criteria.size}">
+        <button type="button" class="button--ghost button--small" th:each="n : ${ {5,10,20} }" th:attr="data-size=${n}" th:text="${n}"></button>
+      </div>
     </div>
-    <div><button>Bắt đầu phiên</button></div>
+    <div class="actions">
+      <button class="button--light" name="preview" value="true">Xem trước</button>
+      <button>Bắt đầu phiên</button><a th:href="@{/}">Hủy</a>
+    </div>
+    <section id="session-preview" th:if="${matches != null}" tabindex="-1">
+      <h2 th:text="${'Xem trước · ' + matches.size() + ' bài'}"></h2>
+      <p th:if="${matches.empty}">Chưa có bài chưa đọc phù hợp. Kiểm tra nguồn đã chọn hoặc bớt từ khóa.</p>
+      <ol><li th:each="item : ${matches}" th:attr="data-preview-id=${item.id}" th:text="${item.title ?: item.excerpt}"></li></ol>
+    </section>
   </form>
   <section class="panel session-panel" th:if="${sessionView}" th:attr="data-session-id=${sessionView.id},data-session-status=${sessionView.status}">
     <div class="session-progress">

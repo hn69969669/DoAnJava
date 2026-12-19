@@ -15,8 +15,17 @@ spring:
     enabled: true
   servlet:
     multipart:
+      file-size-threshold: 32KB
       max-file-size: 17MB
       max-request-size: 18MB
 server:
   address: 127.0.0.1
   port: ${SERVER_PORT:8080}
+
+app:
+  translation:
+    enabled: ${GOCTIN_TRANSLATION_ENABLED:false}
+    provider: "${GOCTIN_TRANSLATION_PROVIDER:google}"
+    google-api-key: "${GOCTIN_TRANSLATION_GOOGLE_API_KEY:}"
+    url: "${GOCTIN_TRANSLATION_LIBRE_URL:}"
+    api-key: "${GOCTIN_TRANSLATION_LIBRE_API_KEY:}"

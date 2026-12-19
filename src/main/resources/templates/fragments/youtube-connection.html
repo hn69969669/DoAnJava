@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="connection" th:unless="${demo}" class="panel youtube-personal" id="youtube-personal"
+         aria-labelledby="personal-heading" tabindex="-1" th:attr="data-account-changed=${oauthChanged}">
+  <script defer th:unless="${personal}" th:src="@{/subscription-videos.js}"></script>
+  <div class="actions">
+    <h2 id="personal-heading">Kênh đã đăng ký</h2>
+    <form th:if="${personal}" method="post" th:action="@{/videos/oauth/refresh}">
+      <button type="submit" class="button--small">Cập nhật ngay</button>
+    </form>
+  </div>
+  <p class="notice" th:if="${oauthNotice}" th:text="${oauthNotice}" role="status"></p>
+  <p th:unless="${oauthLocal}">Để bảo vệ kết nối Google, hãy
+    <a th:href="${oauthLoopback}">mở Góc Tin tại 127.0.0.1</a> trên chính máy đang chạy ứng dụng.</p>
+  <th:block th:if="${oauthLocal}">
+    <p th:if="${personal}" class="muted">Xem video trong <a href="#discover">Dành cho bạn</a>.
+      Góc Tin kiểm tra danh sách đăng ký khoảng 15 phút một lần khi đang chạy.</p>
+    <p th:if="${!personal and oauthEditable}">Kết nối tài khoản Google để tự lấy danh sách kênh và video mới.
+      <strong>Không cần API key hoặc Channel ID.</strong> Góc Tin chỉ đọc, không thay đổi đăng ký của bạn.</p>
+    <th:block th:if="${oauthEditable}">
+      <form th:if="${oauthLegacy}" class="actions" method="post" th:action="@{/videos/oauth/legacy}">
+        <button type="submit">Dùng kết nối đã lưu trên máy</button>
+        <span class="muted">Dùng lại hồ sơ YouTube cá nhân của tài khoản Windows này.</span>
+      </form>
+      <details class="oauth-settings" th:attr="open=${!personal and !oauthLegacy ? 'open' : null}">
+        <summary th:text="${personal ? 'Kết nối lại hoặc ngắt kết nối' : (oauthLegacy ? 'Kết nối bằng tài khoản Google khác' : 'Thiết lập kết nối Google')}"></summary>
+        <p th:if="${personal}" class="muted">Nếu Google báo hết hạn hoặc đã thu hồi quyền, bấm <strong>Kết nối lại</strong>
+          và chọn đúng tài khoản chứa các kênh đã đăng ký.</p>
+        <form class="oauth-form" method="post" enctype="multipart/form-data" th:action="@{/videos/oauth/start}">
+          <div class="field">
+            <label for="desktop-client">Tệp JSON OAuth (Desktop app)<span th:if="${oauthHasClient}"> · không bắt buộc</span></label>
+            <input id="desktop-client" type="file" name="desktopClient" accept=".json,application/json"
+                   th:required="${!oauthHasClient}" aria-describedby="desktop-client-hint">
+            <span id="desktop-client-hint" class="muted" th:text="${oauthHasClient ? 'Bỏ trống để dùng cấu hình đã lưu.' : 'Chọn tệp từ Google Cloud, tối đa 16 KiB. Không gửi tệp cho người khác.'}"></span>
+          </div>
+          <button type="submit" th:text="${personal ? 'Kết nối lại' : 'Kết nối với Google'}">Kết nối với Google</button>
+        </form>
+        <details class="oauth-help">
+          <summary>Lấy tệp JSON ở đâu? Chỉ cần thiết lập lần đầu</summary>
+          <ol>
+            <li>Mở <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">YouTube Data API v3</a>,
+              chọn dự án Google Cloud của bạn rồi bật API. Có thể dùng dự án đã tạo API key.</li>
+            <li>Trong <strong>Google Auth Platform</strong>, điền thông tin ứng dụng tại <strong>Branding</strong>.
+              Nếu chọn <strong>External → Testing</strong>, thêm tài khoản cần kết nối vào <strong>Audience → Test users</strong>.</li>
+            <li>Đến <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clients</a>,
+              chọn <strong>Create client → Desktop app</strong> (không phải Web application), đặt tên rồi tải tệp JSON.</li>
+            <li>Chọn tệp ở trên, bấm <strong>Kết nối với Google</strong>, chọn tài khoản YouTube và chỉ đồng ý quyền đọc YouTube.
+              Khi Google đưa bạn về Góc Tin, danh sách sẽ tải tự động.</li>
+          </ol>
+          <p>Nếu dự án ở chế độ thử nghiệm, Google có thể yêu cầu cấp lại quyền sau 7 ngày.</p>
+        </details>
+        <p class="muted" th:if="${oauthPersistent}">Kết nối được lưu mã hóa theo tài khoản Windows trên máy này.
+          Tránh sử dụng trên máy dùng chung.</p>
+        <p class="muted" th:unless="${oauthPersistent}">Kết nối chỉ giữ trong bộ nhớ khi ứng dụng đang chạy.
+          Bạn cần kết nối lại sau khi khởi động lại Góc Tin.</p>
+        <div th:if="${personal}" class="actions oauth-disconnect">
+          <form method="post" th:action="@{/videos/oauth/disconnect}">
+            <button type="submit" class="button--ghost button--small">Ngắt kết nối</button>
+          </form>
+          <span class="muted">Chỉ ngắt tại Góc Tin, không xóa hồ sơ cũ. Muốn thu hồi quyền, vào
+            <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Tài khoản Google</a>.</span>
+        </div>
+      </details>
+    </th:block>
+    <p th:if="${!oauthEditable and personal}" class="muted">Kết nối do cấu hình khởi chạy quản lý.</p>
+    <p th:if="${!oauthEditable and !personal}" class="muted">Cấu hình khởi chạy này chưa cho phép kết nối tài khoản YouTube.</p>
+  </th:block>
+</section>
+</body></html>

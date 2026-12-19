@@ -1,0 +1,16 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="fields">
+      <div id="suggestions" class="stack" hidden>
+        <div class="field"><label for="topic">Gợi ý theo chủ đề</label><select id="topic"></select></div>
+        <div class="field"><label for="destination">Thêm vào</label>
+          <select id="destination"><option value="include">Muốn xem</option><option value="exclude">Loại trừ</option></select>
+        </div>
+        <div class="actions" id="keywords"></div>
+      </div>
+      <p class="muted" id="rule-help">Mỗi dòng một từ hoặc cụm từ. Không phân biệt chữ hoa, có phân biệt dấu tiếng Việt. Từ loại trừ được ưu tiên.</p>
+      <div class="field"><label for="include">Muốn xem</label>
+        <textarea id="include" aria-describedby="rule-help" name="include" rows="5" maxlength="8000" placeholder="Ví dụ: Java" th:text="${include}"></textarea>
+      </div>
+      <div class="field"><label for="exclude">Loại trừ</label>
+        <textarea id="exclude" aria-describedby="rule-help" name="exclude" rows="5" maxlength="8000" placeholder="Ví dụ: khuyến mãi" th:text="${exclude}"></textarea>
+      </div>
+</th:block>

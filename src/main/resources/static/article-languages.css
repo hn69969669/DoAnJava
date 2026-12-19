@@ -1,0 +1,13 @@
+.article-languages { display:grid; gap:.75rem; }
+.article-languages__controls { flex-wrap:wrap; }
+.article-languages__controls button[aria-pressed=true] { font-weight:700; outline:2px solid currentColor; outline-offset:1px; }
+.article-languages__speech { display:grid; gap:.3rem; }
+.article-languages__speech > p, .article-languages > p { margin:0; }
+.article-languages__status[hidden], .article-languages__version[hidden] { display:none; }
+.article-languages__columns { display:grid; gap:.75rem; }
+.article-languages__version { border:1px solid var(--line, currentColor); border-radius:.75rem; min-width:0; padding:.8rem 1rem; overflow-wrap:anywhere; }
+.article-languages__version > h2 { margin:.25rem 0 .5rem; }
+.article-languages__label { margin:0; font-size:.86rem; letter-spacing:.02em; }
+@media (min-width: 48rem) {
+  .article-languages__columns[data-layout=both] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
