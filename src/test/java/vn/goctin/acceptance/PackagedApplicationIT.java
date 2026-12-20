@@ -2,6 +2,7 @@ package vn.goctin.acceptance;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class PackagedApplicationIT {
     @TempDir Path work;
     private static final Pattern TOMCAT_PORT = Pattern.compile("Tomcat started on port (\\d+)");
+
+    @BeforeEach
+    void stagePackagedJar() throws IOException {
+        Path jar = Path.of(System.getProperty("goctin.acceptance.jar")).toAbsolutePath();
+        assertTrue(Files.isRegularFile(jar), "Run Maven verify to build the packaged jar");
+        // Windows launcher argv can lose non-ANSI checkout characters. Keep the exact JAR
+        // in the test directory and use a relative ASCII name from the process working directory.
+        Files.copy(jar, work.resolve("app.jar"));
+    }
 
     @Test
     void demoWorkflowSurvivesRestartAndNormalModeDoesNotExposeDemoOrPublicSync() throws Exception {
@@ -213,14 +223,12 @@ class PackagedApplicationIT {
     private Server start(String profile, String library, HttpClient browser) throws Exception {
         Path java = Path.of(System.getProperty("java.home"), "bin",
                 System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows") ? "java.exe" : "java");
-        Path jar = Path.of(System.getProperty("goctin.acceptance.jar")).toAbsolutePath();
-        assertTrue(Files.isRegularFile(jar), "Run Maven verify to build the packaged jar");
         String mode = profile.equals("default") ? "normal" : profile;
-        var args = new ArrayList<>(List.of(java.toString(), "-XX:ActiveProcessorCount=2", "-Xmx384m", "-jar", jar.toString(),
+        var args = new ArrayList<>(List.of(java.toString(), "-XX:ActiveProcessorCount=2", "-Xmx384m", "-jar", "app.jar",
                 "--spring.profiles.active=" + profile, "--server.port=0", "--server.address=127.0.0.1",
                 "--app.sync.scheduled-enabled=false", "--GOCTIN_YOUTUBE_SYNC_ENABLED=false",
                 "--app.youtube.public-sync-enabled=false", "--app.open-browser=false",
-                "--app.translation.enabled=false", "--app.youtube.api-key-file=" + work.resolve("missing-api-key")));
+                "--app.translation.enabled=false", "--app.youtube.api-key-file=./missing-api-key"));
         if (library == null) {
             args.add("--spring.datasource.url=jdbc:h2:file:./" + mode + ";WRITE_DELAY=0");
         } else {
@@ -280,7 +288,9 @@ class PackagedApplicationIT {
                         var match = TOMCAT_PORT.matcher(line);
                         if (match.find()) port = Integer.parseInt(match.group(1));
                         if (line.contains("Started GocTinApplication")) started = true;
-                        if (line.contains("Exception:") || line.contains(" ERROR ")) startupError = line.strip();
+                        String text = line.strip();
+                        if (text.startsWith("Error:") || text.startsWith("Caused by:")
+                                || line.contains("Exception:") || line.contains(" ERROR ")) startupError = text;
                     }
                 } catch (IOException closed) {
                     if (process.isAlive()) startupError = "Could not read child output";
@@ -306,7 +316,7 @@ class PackagedApplicationIT {
                 }
                 TimeUnit.MILLISECONDS.sleep(350);
             }
-            if (!process.isAlive()) output.join(Duration.ofSeconds(2));
+            if (!process.isAlive()) output.join(Duration.ofSeconds(5));
             String state = process.isAlive() ? "timeout" : "exit " + process.exitValue();
             throw new AssertionError("JAR or catalog did not become ready (" + state + "): " + startupError);
         }
