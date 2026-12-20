@@ -172,19 +172,6 @@
     };
   }
 
-  const topics = {
-    'Lập trình': ['Java', 'JavaScript', 'Python', 'RSS', 'mã nguồn mở'],
-    'Trí tuệ nhân tạo': ['AI', 'trí tuệ nhân tạo', 'ChatGPT', 'Gemini', 'robot'],
-    'Thiết bị': ['điện thoại', 'iPhone', 'Android', 'laptop', 'chip'],
-    'An toàn số': ['bảo mật', 'lừa đảo', 'dữ liệu cá nhân', 'mật khẩu'],
-    'Khoa học': ['vũ trụ', 'môi trường', 'năng lượng', 'nghiên cứu'],
-    'Học tập': ['sinh viên', 'học bổng', 'tuyển sinh', 'khóa học'],
-    'Trò chơi': ['game', 'PUBG', 'Liên Quân', 'eSports'],
-    'Thể thao': ['thể thao', 'bóng đá', 'bóng chuyền', 'cầu lông'],
-    'Kinh tế': ['kinh tế', 'giá vàng', 'thị trường', 'chứng khoán'],
-    'Mua sắm': ['khuyến mãi', 'giảm giá', 'quảng cáo', 'ưu đãi']
-  };
-  const topicNames = Object.keys(topics);
   const interestsKey = 'interests.' + (demo ? 'demo' : 'normal');
   if ($('#filter-saved')) preference(interestsKey, 'done');
   const setup = $('#interest-setup');
@@ -192,21 +179,19 @@
     const reopen = $('#open-interest');
     const review = $('#interest-review');
     const search = $('#interest-search');
-    const selected = new Set();
+    const topics = [...$('#interest-topics').querySelectorAll('input[name="topics"]')];
+    const defaultExamples = (setup.dataset.examples || '').split('|').filter(Boolean);
     function showSetup(visible) {
       setup.hidden = !visible;
       reopen.hidden = visible;
     }
     function updateInterests() {
-      const picks = [...selected];
-      const words = picks.flatMap(index => topics[topicNames[index]]);
-      const examples = words.length ? words : ['Java', 'trí tuệ nhân tạo', 'bóng đá'];
+      const words = topics.filter(input => input.checked).flatMap(input => input.dataset.terms.split('|'));
+      const examples = words.length ? words : defaultExamples;
       const remaining = Math.max(0, examples.length - 8);
       $('#interest-terms').textContent = (words.length ? 'Từ khóa gợi ý: ' : 'Ví dụ: ') +
         examples.slice(0, 8).join(', ') + (remaining ? ' và ' + remaining + ' từ khóa khác.' : '.');
-      // Carry only predefined topic indices to the editable draft, never saved terms.
-      review.hash = picks.length ? 'goi-y=' + picks.join(',') : 'edit-filters-heading';
-      review.textContent = words.length ? 'Xem lại ' + words.length + ' từ khóa' : 'Tự chọn từ khóa';
+      review.textContent = words.length ? 'Xem lại ' + words.length + ' từ khóa' : 'Xem bản nháp từ khóa';
       if (search) {
         search.replaceChildren();
         for (const word of examples.slice(0, 3)) {
@@ -216,17 +201,8 @@
         }
       }
     }
-    topicNames.forEach((name, index) => {
-      const chip = element('button', name, 'button--ghost button--small');
-      chip.type = 'button';
-      chip.setAttribute('aria-pressed', 'false');
-      chip.onclick = () => {
-        if (!selected.delete(index)) selected.add(index);
-        chip.setAttribute('aria-pressed', selected.has(index));
-        updateInterests();
-      };
-      $('#interest-topics').append(chip);
-    });
+    for (const input of topics) input.onchange = updateInterests;
+    $('#interest-skip').hidden = false;
     $('#interest-skip').onclick = () => {
       preference(interestsKey, 'done');
       showSetup(false);
@@ -263,11 +239,16 @@
     const draft = $('#filter-draft-status');
     const initialHint = draft?.textContent || '';
     const normalize = s => s.trim().toLowerCase().normalize('NFC');
-    options(topic, topicNames);
     $('#suggestions').hidden = false;
     function highlight() {
-      const terms = $('#' + target.value).value.split('\n').map(normalize);
-      for (const chip of chips.children) chip.setAttribute('aria-pressed', terms.includes(normalize(chip.textContent)));
+      const terms = new Set($('#' + target.value).value.split('\n').map(normalize).filter(Boolean));
+      const opposite = $('#' + (target.value === 'include' ? 'exclude' : 'include')).value.split('\n').map(normalize);
+      for (const chip of chips.children) {
+        const key = normalize(chip.textContent);
+        const selected = terms.has(key);
+        chip.setAttribute('aria-pressed', selected);
+        chip.disabled = !selected && (terms.size >= 50 || opposite.includes(key));
+      }
     }
     function edit() {
       highlight();
@@ -278,7 +259,8 @@
     }
     function render() {
       chips.replaceChildren();
-      for (const word of topics[topic.value]) {
+      const terms = topic.selectedOptions[0]?.dataset.terms || '';
+      for (const word of terms.split('|').filter(Boolean)) {
         const chip = element('button', word, 'button--ghost button--small');
         chip.type = 'button';
         chip.onclick = () => {
@@ -287,7 +269,9 @@
           if (chip.getAttribute('aria-pressed') === 'true') {
             input.value = lines.filter(line => normalize(line) !== normalize(word)).join('\n');
           } else {
-            input.value = input.value.replace(/\n*$/, '') + (input.value.trim() ? '\n' : '') + word;
+            const next = input.value.trimEnd() + (input.value.trim() ? '\n' : '') + word;
+            if (next.length > input.maxLength) return;
+            input.value = next;
           }
           input.dispatchEvent(new Event('input', {bubbles:true}));
         };
@@ -300,20 +284,17 @@
     for (const field of fields) field.oninput = edit;
     for (const scope of scopes) scope.onchange = edit;
     const prefix = '#goi-y=';
-    if (draft && location.hash.startsWith(prefix) && $('.filter-form').dataset.unsavedDraft !== 'true') {
-      const picked = [...new Set(location.hash.slice(prefix.length).split(','))]
-        .filter(key => /^\d{1,2}$/.test(key) && topicNames[key])
-        .map(key => topicNames[key]);
-      if (picked.length) {
-        topic.value = picked[0];
-        const alreadyUsed = new Set(fields.flatMap(field => field.value.split('\n').map(normalize)));
-        const extra = picked.flatMap(name => topics[name]).filter(word => !alreadyUsed.has(normalize(word)));
-        if (extra.length) {
-          fields[0].value = [fields[0].value.trimEnd(), ...extra].filter(Boolean).join('\n');
-          draft.textContent = 'Đã thêm ' + extra.length + ' từ khóa vào bản nháp Muốn xem. Chọn nguồn, sửa từ khóa nếu cần rồi bấm Lưu và xem thử.';
-        }
-        $('#edit-filters-heading').focus();
-        window.history.replaceState(window.history.state, '', '#edit-filters-heading');
+    const filterForm = $('.filter-form');
+    // Older bookmarks put catalogue indices in a fragment. Replay only recognized IDs as a GET.
+    if (filterForm && location.hash.startsWith(prefix) && location.hash.length <= 40 &&
+        filterForm.dataset.unsavedDraft !== 'true') {
+      const indices = new Set(location.hash.slice(prefix.length).split(','));
+      const legacyTopics = [...topic.options].filter(option => indices.has(option.dataset.legacyIndex));
+      if (legacyTopics.length) {
+        const url = new URL(filterForm.dataset.draftUrl, location.origin);
+        for (const option of legacyTopics) url.searchParams.append('topics', option.value);
+        url.hash = 'edit-filters-heading';
+        location.replace(url.href);
       }
     }
     render();

@@ -37,8 +37,30 @@
         </div>
         <p th:if="${activeRules}" class="muted">Nút × bỏ từ khóa đã lưu ngay. Hãy lưu bản nháp bên dưới trước nếu muốn giữ các thay đổi đang nhập.</p>
       </section>
+    <details class="panel">
+      <summary>Chọn nhóm từ khóa gợi ý</summary>
+      <form method="get" class="stack" th:action="@{/filters#edit-filters-heading}">
+        <p class="muted">Chỉ điền bản nháp từ bộ lọc đã lưu. Nếu đang chỉnh, lưu hoặc chép nội dung trước khi tải mẫu mới.</p>
+        <fieldset>
+          <legend>Chủ đề</legend>
+          <div class="actions">
+            <label th:each="topic : ${filterTopics}">
+              <input type="checkbox" name="topics" th:value="${topic.id}">
+              <span th:text="${topic.label}"></span>
+            </label>
+          </div>
+        </fieldset>
+        <label>Thêm vào
+          <select name="destination">
+            <option value="include">Muốn xem</option>
+            <option value="exclude">Loại trừ</option>
+          </select>
+        </label>
+        <div><button type="submit">Xem bản nháp</button></div>
+      </form>
+    </details>
     <form class="panel stack filter-form" method="post" th:action="@{/filters}" aria-labelledby="edit-filters-heading"
-          th:attr="data-unsaved-draft=${draftInclude != null}">
+          th:attr="data-unsaved-draft=${draftInclude != null},data-draft-url=@{/filters}">
       <h2 id="edit-filters-heading" tabindex="-1">Chỉnh bộ lọc</h2>
       <fieldset id="filter-scope">
         <legend>Áp dụng cho</legend>
@@ -49,11 +71,16 @@
         </div>
       </fieldset>
       <p class="muted" id="filter-draft-status" role="status"
-         th:text="${draftInclude != null ? 'Bản nháp chưa được lưu. Sửa lỗi rồi bấm Lưu và xem thử.' : 'Chọn gợi ý hoặc nhập từ khóa, sau đó bấm Lưu và xem thử để áp dụng.'}"></p>
+         th:text="${draftInclude != null ? 'Bản nháp chưa được lưu. Sửa lỗi rồi bấm Lưu và xem thử.' : (topicDraftMessage != null ? topicDraftMessage : 'Chọn gợi ý hoặc nhập từ khóa, sau đó bấm Lưu và xem thử để áp dụng.')}"></p>
       <div id="suggestions" class="stack" hidden>
-        <div class="field"><label for="topic">Gợi ý theo chủ đề</label><select id="topic"></select></div>
+        <div class="field"><label for="topic">Gợi ý theo chủ đề</label>
+          <select id="topic">
+            <th:block th:replace="~{fragments/keywords :: topicOptions}"></th:block>
+          </select>
+        </div>
         <div class="field"><label for="destination">Thêm vào</label>
-          <select id="destination"><option value="include">Muốn xem</option><option value="exclude">Loại trừ</option></select>
+          <select id="destination"><option value="include">Muốn xem</option>
+            <option value="exclude" th:selected="${suggestionDestination == 'exclude'}">Loại trừ</option></select>
         </div>
         <div class="actions" id="keywords"></div>
       </div>

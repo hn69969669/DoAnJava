@@ -2,10 +2,12 @@ package vn.goctin.config;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import vn.goctin.source.CatalogService;
+import vn.goctin.reader.TopicSuggestions;
 
 @ControllerAdvice
 class ReaderViewAttributes {
@@ -27,6 +29,11 @@ class ReaderViewAttributes {
         this.mode = mode;
         this.catalog = catalog;
         this.library = library;
+    }
+
+    @ModelAttribute("filterTopics")
+    List<TopicSuggestions.Topic> filterTopics() {
+        return TopicSuggestions.topics();
     }
 
     @ModelAttribute("libraryName")

@@ -41,7 +41,7 @@ GET `/videos?page=` đếm và đọc tối đa 24 video mỗi trang trong cùng
 
 - `src/main/resources/templates/{reader,source,session,video,backup}/` chứa màn hình tương ứng. Fragment dùng chung nằm tại `templates/fragments/site-shell.html`. Đổi đường dẫn template cùng tên view và tham chiếu fragment. Giữ URL, tham số form và CSRF.
 - `static/` chứa CSS và ảnh với URL hiện có. `demo/` chứa fixture. `source-catalog.yml`, các file cấu hình profile và `db/migration/` giữ vị trí classpath hiện tại.
-- Giữ `pom.xml`, `README.md`, `AGENTS.md`, `TIEN_DO.md`, `PROMPT_TU_DONG.txt` và `CHAY_DEMO.cmd` ở gốc. Giữ CI trong `.github/` và bộ điều phối trong `Others/automation/`. `docs/` chứa tài liệu, `docs/hoc-tap/` chứa bản học tập và `Others/lich-su/` giữ prompt cũ.
+- Gốc repo chứa Maven Wrapper, lối chạy Windows, mô tả ứng dụng và hướng dẫn đóng góp. `.github/` chạy CI và chứa mẫu công việc. `docs/` gom hướng dẫn sử dụng, thiết kế, tài liệu học và quy trình duy trì. `Others/` chỉ dành cho tài liệu bổ trợ hoặc công cụ tùy chọn được nêu rõ; không là phần đóng gói chạy mặc định.
 - `target/` là đầu ra Maven, `data/` chứa dữ liệu local, `Others/kiem-thu/logs/` chứa log chạy. Dùng DB tạm cho kiểm thử.
 
 ## Sở hữu dữ liệu và điểm gọi

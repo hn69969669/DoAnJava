@@ -3,7 +3,7 @@ on:
   pull_request:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'refactor/**']
 permissions:
   contents: read
 concurrency:
@@ -33,17 +33,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Build and verify demo with the Maven Wrapper
+      - name: Build and verify packaged JAR (Windows)
+        if: runner.os == 'Windows'
         env:
           MAVEN_USER_HOME: ${{ runner.temp }}/goctin-wrapper
           MAVEN_OPTS: -Dmaven.repo.local=${{ runner.temp }}/goctin-m2
-        run: python Others/automation/verify.py
-      - name: Verify workflow and manual YouTube acceptance tools
-        run: python -B -X utf8 -m unittest discover -s Others/automation -p 'test_*.py'
-      - name: Verify portable package guardrails
-        run: python -B -X utf8 -m unittest discover -s Others/tests/python -p 'test_*.py'
-      - name: Check three modes and isolated libraries
-        run: python -B -X utf8 Others/automation/verify_libraries.py
+        run: .\mvnw.cmd -B -ntp verify
+      - name: Build and verify packaged JAR (Linux)
+        if: runner.os == 'Linux'
+        env:
+          MAVEN_USER_HOME: ${{ runner.temp }}/goctin-wrapper
+          MAVEN_OPTS: -Dmaven.repo.local=${{ runner.temp }}/goctin-m2
+        run: sh ./mvnw -B -ntp verify
+      - name: Verify maintenance and browser helper contracts
+        run: python -B -X utf8 -m unittest discover -s tools/browser-checks -p 'test_*.py'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

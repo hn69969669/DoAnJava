@@ -5,8 +5,12 @@ const {test} = require('node:test');
 const vm = require('node:vm');
 
 const script = readFileSync(join(__dirname, '../../main/resources/static/site-interactions.js'), 'utf8');
+// Representative server-rendered rows. Java tests cover the full catalogue and draft rules.
+const topics = [
+  ['programming', '0', 'Java|JavaScript'],
+  ['gaming', '6', 'game|PUBG']
+];
 
-// Minimal DOM for the actual site script. HTTP tests cover the rendered Thymeleaf forms.
 class Control {
   children = [];
   dataset = {};
@@ -14,15 +18,16 @@ class Control {
   textContent = '';
   value = '';
   defaultValue = '';
+  maxLength = 8000;
   append(child) { this.children.push(child); }
   replaceChildren() { this.children = []; }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return this.attributes[key]; }
   addEventListener() {}
-  add(option) {
-    if (!this.children.length) this.value = option.value;
-    this.append(option);
-  }
+  dispatchEvent(event) { this['on' + event.type]?.(); }
+  querySelectorAll() { return this.children; }
+  get options() { return this.children; }
+  get selectedOptions() { return this.children.filter(option => option.value === this.value); }
   focus() { this.focused = true; }
 }
 
@@ -37,14 +42,23 @@ function page(view, {appMode = 'normal', libraryStorage = 'goctin.', map = new M
     ? 'interest-setup interest-skip interest-topics interest-terms interest-review open-interest interest-heading interest-search'
     : 'suggestions topic destination keywords include exclude filter-draft-status edit-filters-heading';
   for (const id of ids.split(' ')) nodes['#' + id] = new Control();
+  for (const [id, legacyIndex, terms] of topics) {
+    const control = new Control();
+    control.value = id;
+    control.dataset = {legacyIndex, terms};
+    control.checked = false;
+    nodes[view === 'home' ? '#interest-topics' : '#topic'].append(control);
+  }
   if (view === 'home') {
     nodes['#interest-search'].dataset.home = '/';
+    nodes['#interest-setup'].dataset.examples = 'Java|trí tuệ nhân tạo|bóng đá';
   } else {
+    nodes['#topic'].value = 'programming';
     nodes['#include'].value = nodes['#include'].defaultValue = include;
     nodes['#exclude'].value = nodes['#exclude'].defaultValue = exclude;
     nodes['#destination'].value = 'include';
     nodes['.filter-form'] = new Control();
-    nodes['.filter-form'].dataset.unsavedDraft = String(invalid);
+    nodes['.filter-form'].dataset = {unsavedDraft: String(invalid), draftUrl: '/filters'};
     if (saved) nodes['#filter-saved'] = new Control();
   }
   nodes.radios = [true, false, false].map(checked => ({checked, defaultChecked: checked}));
@@ -58,42 +72,55 @@ function page(view, {appMode = 'normal', libraryStorage = 'goctin.', map = new M
     getItem(key) { if (blocked) throw Error('blocked'); return map.get(key) ?? null; },
     setItem(key, value) { if (blocked) throw Error('blocked'); map.set(key, value); }
   };
-  const window = {addEventListener() {}, history: {replaceState(_, title, href) { nodes.href = href; }}};
-  class Option { constructor(text, value) { this.value = value; } }
-  vm.runInNewContext(script, {document, localStorage, location: {hash}, window, Option});
+  const window = {addEventListener() {}};
+  const location = {hash, origin: 'http://localhost:8080', replace(href) { nodes.redirect = href; }};
+  class Event { constructor(type) { this.type = type; } }
+  vm.runInNewContext(script, {document, localStorage, location, window, URL, Event});
   return nodes;
 }
 
-test('topic chips create a draft, not saved rules, preserving existing terms and exclusions', () => {
+test('selected server topics update preview without mutating the native form or storing anything', () => {
   const map = new Map();
   const home = page('home', {map});
-  const buttons = home['#interest-topics'].children;
-  for (const name of ['Lập trình', 'Trò chơi']) buttons.find(b => b.textContent === name).onclick();
-  const hash = '#' + home['#interest-review'].hash;
-  assert.match(home['#interest-search'].children[0].href, /^\/\?q=.+/);
-  const draft = page('filters', {hash, map, include: 'JAVA', exclude: 'pubg'});
-  const phrases = draft['#include'].value.toLowerCase().split('\n');
-  assert.equal(phrases.filter(term => term === 'java').length, 1);
-  assert.ok(phrases.includes('python') && phrases.includes('game'));
-  assert.ok(!phrases.includes('pubg'));
-  assert.equal(draft['#exclude'].value, 'pubg');
-  assert.equal(draft.href, '#edit-filters-heading');
+  for (const input of home['#interest-topics'].children) {
+    input.checked = true;
+    input.onchange();
+  }
+  assert.deepEqual(home['#interest-topics'].children.filter(input => input.checked).map(input => input.value), ['programming', 'gaming']);
+  assert.match(home['#interest-review'].textContent, /4 từ khóa/);
+  assert.match(home['#interest-search'].children[0].href, /^\/\?q=Java$/);
   assert.equal(map.size, 0);
-  assert.equal(page('filters', {hash, invalid: true, include: 'keep'})['#include'].value, 'keep');
-  assert.equal(page('filters', {hash: '#goi-y=constructor,101,<script>'})['#include'].value, '');
 });
 
-test('the complete suggestion set fits the rule limit and changing only the scope marks a draft', () => {
-  const home = page('home');
-  for (const chip of home['#interest-topics'].children) chip.onclick();
-  const draft = page('filters', {hash: '#' + home['#interest-review'].hash});
-  const count = draft['#include'].value.split('\n').length;
-  assert.ok(count > 1 && count <= 50);
-  const fresh = page('filters');
-  fresh.radios[0].checked = false;
-  fresh.radios[1].checked = true;
-  fresh.radios[1].onchange();
-  assert.match(fresh['#filter-draft-status'].textContent, /chưa lưu/);
+test('converts old indexed bookmarks to a controlled GET and protects rejected form drafts', () => {
+  const draft = page('filters', {hash: '#goi-y=0,6,constructor', include: 'JAVA', exclude: 'pubg'});
+  const redirect = new URL(draft.redirect);
+  assert.equal(redirect.pathname, '/filters');
+  assert.deepEqual(redirect.searchParams.getAll('topics'), ['programming', 'gaming']);
+  assert.equal(redirect.hash, '#edit-filters-heading');
+  assert.equal(draft['#include'].value, 'JAVA');
+  assert.equal(draft['#exclude'].value, 'pubg');
+  const rejected = page('filters', {hash: '#goi-y=0,6', invalid: true, include: 'keep'});
+  assert.equal(rejected['#include'].value, 'keep');
+  assert.equal(rejected.redirect, undefined);
+  assert.equal(page('filters', {hash: '#goi-y=constructor,101,<script>'}).redirect, undefined);
+});
+
+test('suggestions stay client-side until save, do not duplicate other rules, and cope with scope changes', () => {
+  const draft = page('filters', {include: 'JAVA', exclude: 'pubg'});
+  assert.equal(draft['#keywords'].children[0].getAttribute('aria-pressed'), 'true');
+  draft['#topic'].value = 'gaming';
+  draft['#topic'].onchange();
+  const [game, pubg] = draft['#keywords'].children;
+  assert.equal(pubg.disabled, true);
+  game.onclick();
+  assert.equal(draft['#include'].value, 'JAVA\ngame');
+  game.onclick();
+  assert.equal(draft['#include'].value, 'JAVA');
+  draft.radios[0].checked = false;
+  draft.radios[1].checked = true;
+  draft.radios[1].onchange();
+  assert.match(draft['#filter-draft-status'].textContent, /chưa lưu/);
 });
 
 test('skip and successful save suppress future prompts per library and mode; reopen remains possible', () => {

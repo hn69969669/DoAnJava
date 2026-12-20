@@ -3,8 +3,12 @@ package vn.goctin.video.youtube;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
@@ -12,6 +16,7 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 /** Windows CurrentUser DPAPI; same wire format as the previous local helper. */
 final class WindowsOAuthVault implements OAuthVault {
     private static final int MAX_BYTES = 32 * 1024;
+    private static final Duration PROCESS_TIMEOUT = Duration.ofSeconds(30);
     private final Path directory;
     private final Path current;
     private final Path legacy;
@@ -87,26 +92,39 @@ final class WindowsOAuthVault implements OAuthVault {
                 $data=[Security.Cryptography.ProtectedData]::%s($buffer.ToArray(),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);
                 [Console]::OpenStandardOutput().Write($data,0,$data.Length);
                 """.formatted(decrypt ? "Unprotect" : "Protect").replace('\n', ' ');
-        Path shell = Path.of(System.getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+        String systemRoot = System.getenv("SystemRoot");
+        if (systemRoot == null || systemRoot.isBlank()) throw unavailable();
+        Path shell = Path.of(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
         if (!shell.isAbsolute() || !Files.isRegularFile(shell, NOFOLLOW_LINKS)) throw unavailable();
         var builder = new ProcessBuilder(shell.toString(), "-NoProfile", "-NonInteractive", "-NoLogo",
                 "-Command", script).redirectError(ProcessBuilder.Redirect.DISCARD);
         var keep = Set.of("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA");
         builder.environment().keySet().removeIf(name -> !keep.contains(name.toUpperCase(java.util.Locale.ROOT)));
-        Process process = builder.start();
-        try {
-            process.onExit().orTimeout(8, TimeUnit.SECONDS).exceptionally(error -> process.destroyForcibly());
+        return exchange(builder.start(), bytes, PROCESS_TIMEOUT);
+    }
+
+    static byte[] exchange(Process process, byte[] bytes, Duration timeout) throws IOException {
+        // Bound startup, pipe I/O and process exit together. Slow first launches on Windows CI
+        // get a reasonable allowance, but a stalled subprocess still fails closed.
+        FutureTask<byte[]> exchange = new FutureTask<>(() -> {
             try (var output = process.getOutputStream()) { output.write(bytes); }
             try (var input = process.getInputStream()) {
                 byte[] result = input.readNBytes(MAX_BYTES + 1);
                 if (result.length == 0 || result.length > MAX_BYTES || process.waitFor() != 0) throw unavailable();
                 return result;
             }
+        });
+        try {
+            Thread.ofVirtual().name("goctin-windows-dpapi").start(exchange);
+            return exchange.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException | ExecutionException failed) {
+            throw unavailable();
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw unavailable();
         } finally {
             if (process.isAlive()) process.destroyForcibly();
+            exchange.cancel(true);
         }
     }
 

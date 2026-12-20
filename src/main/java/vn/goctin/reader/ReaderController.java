@@ -123,6 +123,7 @@ class ReaderController {
         var saved = rules.selection();
         var youtubeRules = saved.youtubeRules();
         model.addAttribute("hasSavedFilter", !saved.rules().isEmpty());
+        model.addAttribute("topicExamples", TopicSuggestions.examples());
         model.addAttribute("filterScope", saved.scope().name());
         model.addAttribute("interests", rules.text(youtubeRules, "INCLUDE"));
         model.addAttribute("page", feed.page(page, source, false, q, saved.rssRules()));
@@ -157,7 +158,9 @@ class ReaderController {
     }
 
     @GetMapping("/filters")
-    String filters(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="all") String view, Model model) {
+    String filters(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="all") String view,
+                   @RequestParam(required=false) String[] topics,
+                   @RequestParam(defaultValue="include") String destination, Model model) {
         var saved = rules.selection();
         var selection = saved.rules();
         var scope = saved.scope();
@@ -168,10 +171,24 @@ class ReaderController {
         var exclude = filterGroup("EXCLUDE", "Loại trừ", selection);
         model.addAttribute("activeRules", !selection.isEmpty());
         model.addAttribute("filterGroups", List.of(include, exclude));
-        model.addAttribute("include", model.containsAttribute("draftInclude")
-            ? model.getAttribute("draftInclude") : String.join("\n", include.phrases()));
-        model.addAttribute("exclude", model.containsAttribute("draftExclude")
-            ? model.getAttribute("draftExclude") : String.join("\n", exclude.phrases()));
+        if (model.containsAttribute("draftInclude")) {
+            model.addAttribute("include", model.getAttribute("draftInclude"));
+            model.addAttribute("exclude", model.getAttribute("draftExclude"));
+        } else {
+            var draft = TopicSuggestions.apply(String.join("\n", include.phrases()),
+                String.join("\n", exclude.phrases()), topics, destination);
+            model.addAttribute("include", draft.include());
+            model.addAttribute("exclude", draft.exclude());
+            model.addAttribute("selectedTopic", draft.topic());
+            model.addAttribute("suggestionDestination", destination);
+            if (draft.topic() != null) {
+                var target = "exclude".equals(destination) ? "Loại trừ" : "Muốn xem";
+                model.addAttribute("topicDraftMessage", draft.added() > 0
+                    ? "Đã thêm " + draft.added() + " từ khóa vào bản nháp " + target
+                        + ". Chưa áp dụng; bấm Lưu và xem thử để lưu."
+                    : "Không có từ khóa mới để thêm; bộ lọc đã lưu không thay đổi.");
+            }
+        }
         boolean excludedOnly = "excluded".equals(view);
         model.addAttribute("previewView", excludedOnly ? "excluded" : "all");
         model.addAttribute("excludedOnly", excludedOnly);

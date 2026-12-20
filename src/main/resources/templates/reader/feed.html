@@ -53,18 +53,25 @@
       </div>
     </div>
   </section>
-  <section id="interest-setup" class="panel stack" hidden
+  <section id="interest-setup" class="panel stack" th:attr="data-examples=${topicExamples}"
            th:if="${isFeed and !hasSavedFilter and !hasQuery and selected == null and page.number == 0}"
            aria-labelledby="interest-heading">
     <div class="section-label">
       <h2 id="interest-heading" tabindex="-1">Bạn thích đọc và xem gì nhất?</h2>
-      <button id="interest-skip" class="button--ghost button--small" type="button">Bỏ qua</button>
+      <button id="interest-skip" class="button--ghost button--small" type="button" hidden>Bỏ qua</button>
     </div>
     <p>Chọn một hoặc nhiều chủ đề để tạo bộ lọc. Bạn sẽ xem lại từ khóa và chọn lọc báo RSS, YouTube hoặc cả hai trước khi lưu.</p>
-    <div class="actions" id="interest-topics" role="group" aria-label="Chủ đề yêu thích"></div>
-    <p class="muted" id="interest-terms" role="status"></p>
+    <form method="get" class="stack" th:action="@{/filters#edit-filters-heading}">
+      <div class="actions" id="interest-topics" role="group" aria-label="Chủ đề yêu thích">
+        <label class="button--ghost button--small" th:each="topic : ${filterTopics}">
+          <input type="checkbox" name="topics" th:value="${topic.id}" th:attr="data-terms=${topic.wireTerms()}">
+          <span th:text="${topic.label}"></span>
+        </label>
+      </div>
+      <p class="muted" id="interest-terms" role="status"></p>
+      <div><button class="button" id="interest-review" type="submit">Xem bản nháp từ khóa</button></div>
+    </form>
     <div class="actions">
-      <a class="button" id="interest-review" th:href="@{/filters}">Tự chọn từ khóa</a>
       <div class="actions" th:if="${followedSources.empty}">
         <a th:href="@{/sources}" th:text="${demo ? 'Khám phá báo mẫu' : 'Chọn trong 4 báo'}"></a>
         <a th:href="@{/videos}">Xem kênh đã đăng ký</a>

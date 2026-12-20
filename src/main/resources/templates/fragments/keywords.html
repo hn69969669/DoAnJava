@@ -1,6 +1,6 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="fields">
       <div id="suggestions" class="stack" hidden>
-        <div class="field"><label for="topic">Gợi ý theo chủ đề</label><select id="topic"></select></div>
+        <div class="field"><label for="topic">Gợi ý theo chủ đề</label><select id="topic"><th:block th:replace="~{fragments/keywords :: topicOptions}"></th:block></select></div>
         <div class="field"><label for="destination">Thêm vào</label>
           <select id="destination"><option value="include">Muốn xem</option><option value="exclude">Loại trừ</option></select>
         </div>
@@ -13,4 +13,10 @@
       <div class="field"><label for="exclude">Loại trừ</label>
         <textarea id="exclude" aria-describedby="rule-help" name="exclude" rows="5" maxlength="8000" placeholder="Ví dụ: khuyến mãi" th:text="${exclude}"></textarea>
       </div>
+</th:block>
+
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="topicOptions">
+  <option th:each="topic : ${filterTopics}" th:value="${topic.id}" th:text="${topic.label}"
+                    th:selected="${topic.id == selectedTopic}"
+                    th:attr="data-terms=${topic.wireTerms()},data-legacy-index=${topic.legacyIndex}"></option>
 </th:block>
