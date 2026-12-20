@@ -14,32 +14,34 @@
     <a th:href="${oauthLoopback}">mở Góc Tin tại 127.0.0.1</a> trên chính máy đang chạy ứng dụng.</p>
   <th:block th:if="${oauthLocal}">
     <p th:if="${personal}" class="muted">Xem video trong <a href="#discover">Dành cho bạn</a>.
-      Góc Tin kiểm tra danh sách đăng ký khoảng 15 phút một lần khi đang chạy.</p>
+      Góc Tin kiểm tra danh sách đăng ký khoảng 15 phút một lần khi đang chạy. Cập nhật ngay kiểm tra lại đăng ký và dùng lại video vừa tải trong 5 phút qua.</p>
     <p th:if="${!personal and oauthEditable}">Kết nối tài khoản Google để tự lấy danh sách kênh và video mới.
-      <strong>Không cần API key hoặc Channel ID.</strong> Góc Tin chỉ đọc, không thay đổi đăng ký của bạn.</p>
+      Góc Tin chỉ đọc, không thay đổi đăng ký của bạn.</p>
     <th:block th:if="${oauthEditable}">
       <form th:if="${oauthLegacy}" class="actions" method="post" th:action="@{/videos/oauth/legacy}">
         <button type="submit">Dùng kết nối đã lưu trên máy</button>
         <span class="muted">Dùng lại hồ sơ YouTube cá nhân của tài khoản Windows này.</span>
       </form>
+      <form th:if="${oauthHasClient}" class="actions" method="post" enctype="multipart/form-data" th:action="@{/videos/oauth/start}">
+        <button type="submit" class="button--light">Kết nối lại</button>
+        <span class="muted">Dùng cấu hình đã lưu khi Google yêu cầu cấp lại quyền. Không cần ngắt kết nối trước.</span>
+      </form>
       <details class="oauth-settings" th:attr="open=${!personal and !oauthLegacy ? 'open' : null}">
-        <summary th:text="${personal ? 'Kết nối lại hoặc ngắt kết nối' : (oauthLegacy ? 'Kết nối bằng tài khoản Google khác' : 'Thiết lập kết nối Google')}"></summary>
-        <p th:if="${personal}" class="muted">Nếu Google báo hết hạn hoặc đã thu hồi quyền, bấm <strong>Kết nối lại</strong>
-          và chọn đúng tài khoản chứa các kênh đã đăng ký.</p>
-        <form class="oauth-form" method="post" enctype="multipart/form-data" th:action="@{/videos/oauth/start}">
+        <summary th:text="${personal ? 'Thông tin kết nối và ngắt kết nối' : (oauthLegacy ? 'Kết nối bằng tài khoản Google khác' : 'Thiết lập kết nối Google')}"></summary>
+        <form th:unless="${oauthHasClient}" class="oauth-form" method="post" enctype="multipart/form-data" th:action="@{/videos/oauth/start}">
           <div class="field">
-            <label for="desktop-client">Tệp JSON OAuth (Desktop app)<span th:if="${oauthHasClient}"> · không bắt buộc</span></label>
+            <label for="desktop-client">Cấu hình ứng dụng lần đầu · JSON OAuth (Desktop app)</label>
             <input id="desktop-client" type="file" name="desktopClient" accept=".json,application/json"
-                   th:required="${!oauthHasClient}" aria-describedby="desktop-client-hint">
-            <span id="desktop-client-hint" class="muted" th:text="${oauthHasClient ? 'Bỏ trống để dùng cấu hình đã lưu.' : 'Chọn tệp từ Google Cloud, tối đa 16 KiB. Không gửi tệp cho người khác.'}"></span>
+                   required aria-describedby="desktop-client-hint">
+            <span id="desktop-client-hint" class="muted">Chọn tệp cấu hình từ Google Cloud, tối đa 16 KiB. Danh sách đăng ký được đọc trực tiếp từ Google sau khi bạn cấp quyền. Giữ tệp này riêng tư.</span>
           </div>
           <button type="submit" th:text="${personal ? 'Kết nối lại' : 'Kết nối với Google'}">Kết nối với Google</button>
         </form>
-        <details class="oauth-help">
+        <details th:unless="${oauthHasClient}" class="oauth-help">
           <summary>Lấy tệp JSON ở đâu? Chỉ cần thiết lập lần đầu</summary>
           <ol>
             <li>Mở <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">YouTube Data API v3</a>,
-              chọn dự án Google Cloud của bạn rồi bật API. Có thể dùng dự án đã tạo API key.</li>
+              chọn dự án Google Cloud của bạn rồi bật API.</li>
             <li>Trong <strong>Google Auth Platform</strong>, điền thông tin ứng dụng tại <strong>Branding</strong>.
               Nếu chọn <strong>External → Testing</strong>, thêm tài khoản cần kết nối vào <strong>Audience → Test users</strong>.</li>
             <li>Đến <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clients</a>,

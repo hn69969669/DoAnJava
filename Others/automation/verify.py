@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def verification_env(env, *, allow_youtube_key=False):
     """Keep personal YouTube credentials out of test subprocesses."""
     result = {name: value for name, value in env.items()
-              if name.upper() != "YOUTUBE_API_KEY" and not name.upper().startswith("GOCTIN_YOUTUBE_")}
+              if name.upper() != "YOUTUBE_API_KEY" and not name.upper().startswith((
+                  "GOCTIN_YOUTUBE_", "GOCTIN_TRANSLATION_", "APP_TRANSLATION_", "APP_YOUTUBE_"))}
     result["GOCTIN_YOUTUBE_SYNC_ENABLED"] = "false"
     if allow_youtube_key and env.get("YOUTUBE_API_KEY"):
         result["YOUTUBE_API_KEY"] = env["YOUTUBE_API_KEY"]
@@ -66,13 +67,18 @@ class Tags(HTMLParser):
 
 @contextmanager
 def running_jar(java, env, working, profile, publisher_timeout=12, *, library=None, cookies=None,
-                allow_youtube_key=False):
+                allow_youtube_key=False, use_stored_key=False):
+    if use_stored_key and (profile != "default" or allow_youtube_key):
+        raise ValueError("Stored key requires a manual, non-demo run without an environment key")
     filename = "normal" if profile == "default" else profile
     logfile = working / ((f"{filename}-{library}" if library else filename) + ".log")
-    args = [java, "-jar", "app.jar", f"--spring.profiles.active={profile}", "--server.port=0",
+    active = "m4" if profile == "default" and (use_stored_key or allow_youtube_key) else profile
+    args = [java, "-jar", "app.jar", f"--spring.profiles.active={active}", "--server.port=0",
             "--server.address=127.0.0.1", "--app.sync.scheduled-enabled=false",
             "--GOCTIN_YOUTUBE_SYNC_ENABLED=false", "--app.youtube.public-sync-enabled=false",
-            "--app.open-browser=false", "--app.translation.enabled=false", f"--app.youtube.api-key-file={working.resolve() / 'test-api-key'}"]
+            "--app.open-browser=false", "--app.translation.enabled=false"]
+    if not use_stored_key:
+        args.append(f"--app.youtube.api-key-file={working.resolve() / 'test-api-key'}")
     if library is None:
         args.append(f"--spring.datasource.url=jdbc:h2:file:./{filename};WRITE_DELAY=0")
     else:
@@ -178,9 +184,16 @@ def demo_smoke(java, env, jar, live_rss=False):
             check(len(ids) == len(labels) and all(label in page for label in labels) and
                 "Dữ liệu mô phỏng" not in page and not Tags(get("/")).values("data-item-id"),
                 "Normal profile should start with 7 live entries and no demo data.")
-            video = post("/videos/sync", channel="UC0000000000000000000000")
-            check("Không gửi yêu cầu mạng" in video and not Tags(video).values("data-video-id"),
-                "YouTube should be disabled without a key.")
+            video = get("/videos")
+            check("Kênh đã đăng ký" in video and not Tags(video).values("data-video-id")
+                  and all(x not in video for x in ("/videos/sync", "/videos/api-key", "Channel ID")),
+                  "Normal mode must only show subscriptions.")
+            try:
+                post("/videos/sync", channel="UC0000000000000000000000")
+            except urllib.error.HTTPError as exc:
+                check(exc.code == 404, "Unexpected public sync status")
+            else:
+                raise RuntimeError("Public sync exposed in normal mode")
             check(all(reason in page for reason in ("Chưa xác minh RSS", "Chờ phê duyệt API",
                   "Chưa cấu hình quyền và ngân sách")), "M5 eligibility labels missing.")
             print("PASS M4/M5 gates: isolated normal DB, no YouTube key, M5 explicitly disabled.", flush=True)
@@ -203,7 +216,8 @@ def main():
     parser.add_argument("--live-rss", action="store_true", help="Additionally fetch each of the 7 public RSS feeds once.")
     args = parser.parse_args()
     java, wrapper, env = find_tools()
-    env = verification_env(env)
+    env = {k: v for k, v in verification_env(env).items()
+           if not k.upper().startswith(("SPRING_", "APP_", "SERVER_"))}
     cmd = wrapper + ["-B", "-ntp"] + (["-o"] if args.offline else []) + ["verify"]
     subprocess.run(cmd, cwd=ROOT, env=env, check=True, timeout=600)
     demo_smoke(java, env, ROOT / "target" / "goc-tin-0.1.0-SNAPSHOT.jar", args.live_rss)

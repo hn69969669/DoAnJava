@@ -15,6 +15,9 @@ class VerificationEnvironmentTest(unittest.TestCase):
         "goctin_youtube_oauth_client_secret": "example-secret",
         "GOCTIN_YOUTUBE_OAUTH_REFRESH_TOKEN": "example-token",
         "JAVA_HOME": "jdk-test",
+        "APP_YOUTUBE_API_KEY_FILE": "ignored",
+        "GOCTIN_TRANSLATION_GOOGLE_API_KEY": "dummy",
+        "APP_TRANSLATION_ENABLED": "true",
     }
 
     def test_cli_does_not_pass_credentials_to_maven_or_smoke(self):
@@ -45,3 +48,22 @@ class VerificationEnvironmentTest(unittest.TestCase):
                     expected["YOUTUBE_API_KEY"] = self.ENV["YOUTUBE_API_KEY"]
                 self.assertEqual(child, expected)
                 self.assertIn("--GOCTIN_YOUTUBE_SYNC_ENABLED=false", launch.call_args.args[0])
+
+    def test_stored_key_requires_separate_opt_in_and_keeps_oauth_off(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+                verify.subprocess, "Popen", side_effect=ValueError("stop launch")) as launch:
+            for profile, env_key in (("demo", False), ("test", False), ("default", True)):
+                with self.assertRaisesRegex(ValueError, "Stored key"):
+                    with verify.running_jar("java", self.ENV, Path(folder), profile,
+                                            allow_youtube_key=env_key, use_stored_key=True):
+                        self.fail("Unexpected process")
+            launch.assert_not_called()
+            for stored in (False, True):
+                with self.assertRaisesRegex(ValueError, "stop launch"):
+                    with verify.running_jar("java", self.ENV, Path(folder), "default", use_stored_key=stored):
+                        self.fail("Unexpected process")
+                args = launch.call_args.args[0]
+                self.assertEqual(any(x.startswith("--app.youtube.api-key-file=") for x in args), not stored)
+                self.assertIn("--GOCTIN_YOUTUBE_SYNC_ENABLED=false", args)
+                self.assertIn("--app.youtube.public-sync-enabled=false", args)
+                self.assertNotIn("YOUTUBE_API_KEY", launch.call_args.kwargs["env"])

@@ -5,20 +5,20 @@ Mở **CHAY_HO_SO.cmd** trên Windows. Chọn D, T hoặc C rồi nhập tên h�
 | Mở nhanh với hồ sơ mặc định | Địa chỉ | Dùng để |
 |---|---|---|
 | CHAY_DEMO.cmd | http://127.0.0.1:8080 | Thử hai nguồn mẫu và video mô phỏng, dùng ngoại tuyến |
-| CHAY_THUONG.cmd | http://127.0.0.1:8080 | Đọc RSS thật, thêm kênh công khai khi đã cấu hình khóa |
+| CHAY_THUONG.cmd | http://127.0.0.1:8080 | Đọc RSS thật; xem video từ kênh đã đăng ký nếu đã kết nối Google |
 | MO_GOC_TIN_CA_NHAN.cmd | http://127.0.0.1:8096 | Đọc báo và tùy chọn kết nối Google chỉ đọc |
 
 Cần Java 21. Lối mở tự tìm Microsoft OpenJDK 21 trong thư mục cài cho người dùng nếu Java mặc định hoặc JAVA_HOME không phải Java 21. Nếu máy có nhiều Java, mở PowerShell trong thư mục này, đặt `$env:JAVA_HOME` trỏ tới thư mục JDK 21 và thêm `$env:Path = "$env:JAVA_HOME\bin;$env:Path"`. Đổi cổng bằng `$env:SERVER_PORT = '8081'` rồi chạy `.\CHAY_HO_SO.cmd`. Trên Linux có thể chạy `java -jar goc-tin-0.1.0-SNAPSHOT.jar --spring.profiles.active=demo --app.library=hoc-tap`. Dùng normal hoặc personal để đổi chế độ.
 
-**Trên máy Windows đã kết nối từ bản trước**, mở MO_YOUTUBE_DA_KET_NOI.cmd để dùng quyền chỉ đọc có sẵn với hồ sơ youtube-ca-nhan và H2 mới. Ưu tiên kết nối v2 cùng tên nếu có. Lối này không sao chép vault hay dữ liệu đọc cũ. Nếu không có kết nối, bạn vẫn đọc báo được. Lối MO_GOC_TIN_CA_NHAN.cmd trong thư mục phát hành dùng hồ sơ mac-dinh riêng.
+**Trên máy Windows đã kết nối từ bản trước**, vào **Video → Kênh đã đăng ký**. Nếu hiện **Dùng kết nối đã lưu trên máy**, chọn để dùng lại quyền chỉ đọc. Nếu quyền đã hết hạn, chọn **Kết nối lại**. Nếu chưa kết nối, bạn vẫn đọc báo được.
 
 ## Đọc thử trong vài phút
 
 1. Trong Demo, mở **Nguồn**, theo dõi hai nguồn và đồng bộ. **Bản tin** có bốn bài, gồm một bài từ cả hai nguồn. Chọn Kết hợp, Chỉ đọc hoặc Chỉ xem. Nút Aa đổi phông và cỡ chữ.
-2. Ở **Bộ lọc**, nhập Java vào Muốn xem và khuyến mãi vào Loại trừ. Bản tin còn một bài. Tìm trên Bản tin chỉ xét kết quả đã lọc. **Tìm bài cũ** tìm cả bài ngoài bộ lọc hoặc từ nguồn đã bỏ, hỗ trợ gõ không dấu.
+2. Ở **Bộ lọc**, nhập Java vào Muốn xem và khuyến mãi vào Loại trừ. Bản tin còn một bài. Tìm trên Bản tin chỉ xét kết quả đã lọc. Muốn mở lại bài đã xem, dùng **Lịch sử** trên đúng trình duyệt.
 3. Vào **Phiên đọc**, đổi Java thành JavaScript và bấm Xem trước. Chọn nguồn, gợi ý chủ đề hoặc nhập mỗi cụm một dòng. Xóa cả hai ô để lấy mọi bài chưa đọc từ các nguồn đã chọn. Chọn 1–20 bài. Khi bắt đầu, hệ thống xét lại nguồn và trạng thái đọc rồi chốt thứ tự. Bản tin vẫn giữ Java.
 4. Chọn Đã đọc, Để đọc sau hoặc Bỏ qua. **Đọc sau** giữ bài đã lưu độc lập với trạng thái đọc. Rời trang rồi vào lại để tiếp tục. Kết thúc sớm nếu muốn tạo phiên khác.
-5. **Video** tách các kênh thêm tay khỏi danh sách đăng ký. Cần YOUTUBE_API_KEY để đồng bộ kênh công khai trong chế độ thật. Video bị hạn chế có liên kết xem trên YouTube. Tự phát tiếp mặc định tắt.
+5. **Video → Kênh đã đăng ký → Cập nhật ngay** tải video từ các kênh đã theo dõi bằng kết nối Google chỉ đọc. Không cần khóa API, mã kênh hay tệp danh sách kênh. Tệp JSON OAuth ở bước thiết lập chỉ là cấu hình ứng dụng, không chứa danh sách đăng ký. Video bị hạn chế có liên kết xem trên YouTube. Tự phát tiếp mặc định tắt.
 
 ## Hồ sơ và sao lưu
 
@@ -30,4 +30,4 @@ Tên dài 1–32 ký tự, bắt đầu bằng chữ thường hoặc số và c
 
 Chọn **Thiết lập** để mở lại phần hướng dẫn lần đầu. Dùng **Giao diện** để chọn sáng, tối, giấy ấm hoặc theo hệ thống. **Aa** đổi cỡ và phông chữ. **Lịch sử** giữ vị trí đọc và xem trong trình duyệt hiện tại.
 
-Mở **Nhập khóa API** nếu cần theo dõi riêng một kênh công khai. Muốn đọc danh sách đăng ký thì chọn **Kết nối Google** và làm theo [hướng dẫn](../chay-goc-tin.md). Windows bảo vệ quyền Google bằng DPAPI. Tài khoản hệ điều hành dùng chung kết nối cho hồ sơ cá nhân và thường. Khi muốn mở thư viện portable cũ, chạy `chay-goc-tin.cmd` ở gốc dự án. Giữ cùng địa chỉ, cổng và trình duyệt để thấy lịch sử trước đây.
+Chế độ thường và cá nhân chỉ hiển thị video của các kênh đã đăng ký. Chọn **Kết nối Google** và làm theo [hướng dẫn](../chay-goc-tin.md). Windows bảo vệ quyền Google bằng DPAPI. Tài khoản hệ điều hành dùng chung kết nối cho hồ sơ cá nhân và thường. Khi muốn mở thư viện portable cũ, chạy `chay-goc-tin.cmd` ở gốc dự án. Giữ cùng địa chỉ, cổng và trình duyệt để thấy lịch sử trước đây.

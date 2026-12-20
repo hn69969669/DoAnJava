@@ -8,7 +8,7 @@ import org.springframework.context.event.EventListener;
 
 @Configuration
 @EnableScheduling
-@Profile("!demo & !test")
+@Profile("m4 & !demo & !test")
 class VideoRetention {
     private final VideoService videos;
     VideoRetention(VideoService videos) { this.videos=videos; }

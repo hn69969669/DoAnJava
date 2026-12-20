@@ -9,6 +9,7 @@ interface OAuthVault {
     byte[] load() throws IOException;
     void save(byte[] value) throws IOException;
     void clear() throws IOException;
+    default String version() throws IOException { return ""; }
     default boolean persistent() { return false; }
     default boolean legacyAvailable() { return false; }
     default byte[] loadLegacy() throws IOException { return null; }

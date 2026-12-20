@@ -283,9 +283,9 @@ details p { margin-top: 6px; overflow-wrap: anywhere; }
 [data-layout=both] .video-card:nth-child(n+4) { display: none; }
 [data-layout=watch] .card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
 .more-video { margin-top: 12px; width: 100%; }
-button.headline, button.video-cover__link { display: block; width: 100%; background: transparent; border: 0;
+a.headline, button.headline, button.video-cover__link { display: block; width: 100%; background: transparent; border: 0;
   min-height: 0; padding: 0; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }
-button.headline:hover { color: var(--green); text-decoration: underline; text-underline-offset: .16em; }
+a.headline:hover, button.headline:hover { color: var(--green); text-decoration: underline; text-underline-offset: .16em; }
 .video-cover__link { height: 100%; }
 .video-card h3 { font-size: 1.1rem; line-height: 1.4; }
 .section-label, .pager, .source-card__top { flex-wrap: wrap; }
@@ -306,6 +306,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .site-header__inner { display: block; padding-block: 12px 4px; }
   #type-settings { position: absolute; right: 0; top: 10px; }
   .site-nav { margin-top: 8px; }
+  .reader-layout:not(.reader-layout--single):not([data-layout]),
   .reader-layout[data-layout=both] { grid-template-columns: minmax(0,1fr); grid-template-areas: "side" "videos" "stories"; grid-template-rows: auto auto auto; }
   [data-layout=both] .video-stream .card-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
   [data-layout=both] .video-card { flex: 0 0 min(83%, 300px); scroll-snap-align: start; }
@@ -509,3 +510,16 @@ main.shell { padding-top: 24px; }
 .setup-options p { font-size: .92rem; line-height: 1.55; margin: 0; }
 .setup-options .actions { margin-top: auto; }
 .setup-options a { font-size: .92rem; font-weight: 600; }
+
+a.headline { text-decoration: none; }
+.reading-page { max-width: 48rem; padding-block: 2rem 4rem; overflow-wrap: anywhere; }
+.reading-page .article-body img { max-width: 100%; }
+
+@media (scripting: none) {
+  #type-settings, [data-size], .modes, .link-tool, .quick-video, .video-cover__link[data-watch] { display: none; }
+}
+
+.clip-filters { flex-wrap: wrap; }
+.clip-panel, .clip-panel .discovery-status, .reading-page label { overflow-wrap: anywhere; }
+.clip-filters select { min-width: 0; }
+.legacy-clips { margin-top: 1rem; }

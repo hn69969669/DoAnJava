@@ -29,13 +29,16 @@ public class YouTubeOAuth {
     private static final URI REVOKE_URL = URI.create("https://oauth2.googleapis.com/revoke");
     private static final String SUBSCRIPTIONS = "https://www.googleapis.com/youtube/v3/subscriptions"
             + "?part=snippet&mine=true&order=alphabetical&maxResults=50"
-            + "&fields=" + encode("nextPageToken,pageInfo(totalResults),items(snippet(title,resourceId(channelId)))");
+            + "&fields=" + encode("nextPageToken,pageInfo(totalResults),items(snippet(title,channelId,resourceId(channelId)))");
     private static final int MAX_PAGES = 100;
     private final ObjectMapper json;
     private final Transport transport;
     private final Clock clock;
     private final OAuthVault vault;
     private volatile Grant grant;
+    private volatile String vaultVersion;
+    private volatile long revision;
+    public long revision() { return revision; }
     private volatile Map<String, String> titles = Map.of();
     private YouTubeEnrollment pending;
 
@@ -51,7 +54,7 @@ public class YouTubeOAuth {
     }
 
     private static boolean allowed(Environment env) {
-        return !env.acceptsProfiles(Profiles.of("demo", "test"))
+        return !env.acceptsProfiles(Profiles.of("demo", "test", "m4"))
                 && List.of("127.0.0.1", "::1", "localhost").contains(env.getProperty("server.address", ""));
     }
 
@@ -80,12 +83,20 @@ public class YouTubeOAuth {
         this.vault = vault;
         if (vault != null) {
             try {
+                vaultVersion = vault.version();
                 byte[] bytes = vault.load();
-                if (bytes != null) grant = YouTubeEnrollment.read(json, bytes);
+                if (bytes != null && vaultVersion.equals(vault.version())) grant = YouTubeEnrollment.read(json, bytes);
             } catch (Failure | IOException | RuntimeException ignored) {
                 // No automatic fallback to the previous account. A new sign-in remains possible.
             }
         }
+    }
+
+    // Another running profile can replace the Windows connection. Reject stale writes until reopened.
+    public boolean currentConnection() {
+        if (vault == null || vaultVersion == null) return true;
+        try { return vaultVersion.equals(vault.version()); }
+        catch (IOException | RuntimeException ignored) { return false; }
     }
 
     public boolean configured() { return grant != null; }
@@ -137,9 +148,11 @@ public class YouTubeOAuth {
         try {
             byte[] data = next.serialize(json);
             vault.save(data);
+            vaultVersion = vault.version();
         } catch (IOException | RuntimeException ex) {
             throw storageFailure();
         }
+        revision++;
         grant = next;
         titles = Map.of();
         pending = null;
@@ -151,14 +164,17 @@ public class YouTubeOAuth {
         pending = null;
         try {
             vault.clear();
+            vaultVersion = vault.version();
         } catch (IOException | RuntimeException ex) {
             throw storageFailure();
         }
+        revision++;
         grant = null;
         titles = Map.of();
     }
 
     private void requireEditable() throws Failure {
+        if (!currentConnection()) throw changedVault();
         if (!editable()) throw new Failure("Không thể đổi tài khoản trong cấu hình chạy này.", false, null);
     }
 
@@ -166,7 +182,12 @@ public class YouTubeOAuth {
         return new Failure("Không thể mở hoặc cập nhật kho kết nối YouTube trên máy này.", false, null);
     }
 
+    private static Failure changedVault() {
+        return new Failure("Kết nối Google đã đổi ở hồ sơ khác. Hãy mở lại Góc Tin.", true, null);
+    }
+
     private Grant requiredGrant() throws Failure {
+        if (!currentConnection()) throw changedVault();
         Grant active = grant;
         if (active == null) throw new Failure("Chưa kết nối YouTube cá nhân.", false, null);
         return active;
@@ -185,7 +206,7 @@ public class YouTubeOAuth {
         if (active != grant) throw YouTubeEnrollment.expired();
         if (response.status() != 200) {
             if (response.status() == 400 && "invalid_grant".equals(string(body(response), "error"))) {
-                throw new Failure("Kết nối YouTube đã hết hạn hoặc bị thu hồi. Cần cấp quyền lại.", true, null);
+                throw new Failure("Kết nối YouTube đã hết hạn hoặc bị thu hồi. Bấm Kết nối lại để cấp quyền đọc.", true, null);
             }
             throw failed(response, "Google không làm mới được quyền đọc YouTube.");
         }
@@ -198,15 +219,57 @@ public class YouTubeOAuth {
         return token;
     }
 
+    public record Owner(String id, String title) {}
+
+    /** The authenticated channel is distinct from all channels it follows. */
+    public Owner owner(String accessToken) throws Failure {
+        var active = requiredGrant();
+        var uri = URI.create("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true"
+            + "&maxResults=2&fields=" + encode("nextPageToken,pageInfo(totalResults),items(id,snippet(title))"));
+        var response = send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(8))
+            .header("Accept", "application/json").header("Authorization", "Bearer " + accessToken).GET().build());
+        if (active != grant) throw YouTubeEnrollment.expired();
+        if (response.status() != 200) throw failed(response, "Chưa xác minh được tài khoản.");
+        var page = body(response);
+        var items = page.path("items");
+        var id = string(items.path(0), "id");
+        var total = page.path("pageInfo").path("totalResults");
+        // Some read-only accounts have subscriptions but no public channel in channels.list.
+        // snippet.channelId is the subscriber. resourceId.channelId is only a followed channel.
+        if ((items.isMissingNode() || (items.isArray() && items.isEmpty()))
+                && total.isIntegralNumber() && total.canConvertToInt()
+                && total.asInt() == 0 && !page.has("nextPageToken")) {
+            var subscribers = new HashSet<String>();
+            subscriptions(accessToken, () -> false, subscribers);
+            if (active != grant) throw YouTubeEnrollment.expired();
+            if (subscribers.size() == 1) {
+                String subscriber = subscribers.iterator().next();
+                return new Owner(subscriber, "Tài khoản YouTube");
+            }
+        }
+        if (!items.isArray() || items.size() != 1 || !total.isIntegralNumber() || !total.canConvertToInt() || total.asInt() != 1
+                || page.has("nextPageToken") || !YouTubeClient.validChannelId(id)) {
+            throw new Failure("Không xác định được một kênh chủ duy nhất. Hãy kết nối lại Google.", true, null);
+        }
+        var title = string(items.path(0).path("snippet"), "title");
+        return new Owner(id, present(title) && title.length() <= 512 ? title : id);
+    }
+
     public List<String> subscriptions(String accessToken) throws Failure {
         return subscriptions(accessToken, () -> false);
     }
 
     public List<String> subscriptions(String accessToken, java.util.function.BooleanSupplier cancelled) throws Failure {
+        return subscriptions(accessToken, cancelled, null);
+    }
+
+    private List<String> subscriptions(String accessToken, java.util.function.BooleanSupplier cancelled,
+                                       java.util.Set<String> subscribers) throws Failure {
         var active = requiredGrant();
         var labels = new LinkedHashMap<String, String>();
         var ids = new LinkedHashSet<String>();
         var tokens = new HashSet<String>();
+        Integer reported = null;
         String next = "";
         for (int i = 0; i < MAX_PAGES; i++) {
             if (active != grant || cancelled.getAsBoolean()) throw new Failure("Đồng bộ YouTube đã tạm dừng.", false, null);
@@ -215,20 +278,31 @@ public class YouTubeOAuth {
                     .header("Authorization", "Bearer " + accessToken).GET().build();
             var response = send(request);
             if (response.status() != 200) {
-                throw failed(response, "YouTube không cho đọc danh sách kênh đăng ký.");
+                throw failed(response, "Chưa đọc được danh sách kênh đăng ký.");
             }
             var page = body(response);
             var items = page.path("items");
             if (!items.isArray() || items.size() > 50) throw invalidList();
             for (var row : items) {
+                if (subscribers != null) {
+                    String subscriber = string(row.path("snippet"), "channelId");
+                    if (!YouTubeClient.validChannelId(subscriber)) throw invalidList();
+                    subscribers.add(subscriber);
+                    if (subscribers.size() != 1) throw invalidList();
+                }
                 String id = string(row.path("snippet").path("resourceId"), "channelId");
                 if (!YouTubeClient.validChannelId(id) || !ids.add(id)) throw invalidList();
                 var title = string(row.path("snippet"), "title");
                 labels.put(id, present(title) && title.length() <= 512 ? title.strip() : id);
             }
+            var total = page.path("pageInfo").path("totalResults");
+            if (!total.isMissingNode()) {
+                if (!total.isIntegralNumber() || !total.canConvertToInt() || total.asInt() < ids.size()
+                        || (reported != null && reported != total.asInt())) throw invalidList();
+                reported = total.asInt();
+            }
             var token = page.get("nextPageToken");
-            if (token == null || token.isNull()) {
-                var total = page.path("pageInfo").path("totalResults");
+            if (token == null) {
                 // An omitted or truncated total is not proof that missing channels were unsubscribed.
                 if (ids.size() == MAX_PAGES * 50 || !total.isIntegralNumber()
                         || !total.canConvertToInt() || total.asInt() != ids.size()) {
@@ -236,11 +310,11 @@ public class YouTubeOAuth {
                 }
                 synchronized (this) {
                     if (active != grant) throw YouTubeEnrollment.expired();
-                    titles = Map.copyOf(labels);
+                    if (subscribers == null) titles = Map.copyOf(labels);
                 }
                 return List.copyOf(ids);
             }
-            if (!token.isString() || !present(token.asString()) || token.asString().length() > 1024
+            if (items.isEmpty() || !token.isString() || !present(token.asString()) || token.asString().length() > 1024
                     || !tokens.add(token.asString())) throw invalidList();
             next = "&pageToken=" + encode(token.asString());
         }
@@ -283,6 +357,10 @@ public class YouTubeOAuth {
     }
 
     private static Failure failed(YouTubeHttpTransport.Response response, String defaultMessage) {
+        if (response.status() == 401) {
+            return new Failure("Quyền đọc YouTube đã hết hạn. Hãy kết nối lại Google.", true,
+                    YouTubeClient.retryAfter(response.retryAfter()));
+        }
         if (response.status() == 429 || response.status() >= 500) {
             return new Failure("YouTube đang giới hạn yêu cầu hoặc tạm thời không khả dụng.", false,
                     YouTubeClient.retryAfter(response.retryAfter()));

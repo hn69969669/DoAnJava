@@ -6,7 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("!demo & !test")
+@Profile("m4 & !demo & !test")
 @ConditionalOnProperty(name = "app.youtube.public-sync-enabled", havingValue = "true")
 class ScheduledPublicVideos {
     private final VideoService videos;

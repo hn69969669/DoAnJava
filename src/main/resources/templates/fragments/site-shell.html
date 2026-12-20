@@ -10,11 +10,10 @@
       <span>Góc Tin</span>
     </a>
     <nav class="site-nav" aria-label="Điều hướng chính">
-      <a th:href="@{/}" th:attr="aria-current=${active == 'feed' ? 'page' : null}">Bản tin</a>
+      <a th:href="@{/}" th:attr="aria-current=${active == 'feed' or active == 'archive' ? 'page' : null}">Bản tin</a>
       <a th:href="@{/sources}" th:attr="aria-current=${active == 'sources' ? 'page' : null}">Nguồn</a>
       <a th:href="@{/filters}" th:attr="aria-current=${active == 'filters' ? 'page' : null}">Bộ lọc</a>
       <a th:href="@{/saved}" th:attr="aria-current=${active == 'saved' ? 'page' : null}">Đọc sau</a>
-      <a th:href="@{/archive}" th:attr="aria-current=${active == 'archive' ? 'page' : null}">Tìm bài cũ</a>
       <a th:href="@{/lich-su}" th:attr="aria-current=${active == 'history' ? 'page' : null}">Lịch sử</a>
       <a th:href="@{/sessions}" th:attr="aria-current=${active == 'session' ? 'page' : null}">Phiên đọc</a>
       <a th:href="@{/videos}" th:attr="aria-current=${active == 'videos' ? 'page' : null}">Video</a>

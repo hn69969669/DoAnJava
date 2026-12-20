@@ -9,7 +9,7 @@
 | Ưu tiên | Nội dung |
 |---|---|
 | Cốt lõi đến M3 | Bốn báo có catalog RSS chính thức. Một hồ sơ local. Chọn nguồn theo dõi, đồng bộ, xem danh sách, lọc, đánh dấu, lưu đọc sau, phiên đọc và demo offline. |
-| Bắt buộc M4 | Đồng bộ YouTube live theo kênh công khai do người dùng chọn. Nghiệm thu trên đúng JAR bàn giao, với mạng, API key và quota của dự án. Demo offline dùng video mô phỏng. |
+| YouTube | Chế độ thường và cá nhân chỉ lấy video từ kênh tài khoản Google đã đăng ký. Chỉ đọc. Demo dùng video mô phỏng. Kiểm thử kênh công khai của M4 được giữ riêng trong profile m4. |
 | Có điều kiện M5 | Lao Động khi xác minh được phương thức thu thập, Reddit khi có quyền API, X khi có quyền và ngân sách. |
 | Có thể bổ sung sau | Nhiều tài khoản, nhóm sự kiện, tìm kiếm nâng cao, lưu toàn văn ngoại tuyến và AI. |
 
@@ -24,7 +24,7 @@ Theo dõi ở cấp RSS chuyên mục, kênh YouTube, subreddit hoặc tài kho�
 | Bộ lọc | M2 | Một bộ quy tắc mặc định cho hồ sơ. Người dùng chọn gợi ý theo chủ đề hoặc nhập từng từ/cụm từ muốn xem và muốn loại, xem thử kết quả trên các mục đã thu thập. |
 | Đọc sau | M2 | Xem mục đã lưu và bỏ lưu. Lưu và đã đọc là hai trạng thái độc lập. Bài lưu vẫn truy cập được trong ứng dụng khi bỏ theo dõi hoặc đổi bộ lọc, miễn nội dung còn được phép hiển thị. |
 | Phiên đọc | M3 | Xem trước và bắt đầu phiên 1–20 mục, xử lý từng mục, xem tiến độ và kết thúc. |
-| Video | M4 | Thẻ video có tiêu đề, kênh, ảnh hoặc thời lượng nếu có. Bấm thẻ hoặc dán liên kết để xem trong Góc Tin qua trình phát YouTube khi cho phép nhúng. |
+| Video | M4 | Thẻ video có tiêu đề, kênh, ảnh hoặc thời lượng nếu có. Bấm thẻ của kênh đã đăng ký để xem trong Góc Tin qua trình phát YouTube khi cho phép nhúng. |
 
 ## Quy tắc lọc M2
 
@@ -53,8 +53,10 @@ Các đề xuất thay đổi hành vi sản phẩm đi qua backlog này. Đợt
 
 Bản cá nhân ưu tiên video từ các kênh đã đăng ký bằng tài khoản Google đã kết nối. Không yêu cầu chọn lại sở thích. Tìm kiếm chung không phân biệt hoa thường và dấu. Có thể xem theo kênh, xếp mới nhất, lưu xem sau, ẩn và hiện lại, hoặc chuyển sang video tiếp theo. Các thao tác này chỉ điều chỉnh Góc Tin, không thay đổi đăng ký của tài khoản.
 
-**Tìm bài cũ** dùng tiêu đề và trích đoạn của bài RSS khả dụng trong thư viện hiện hành. Người đọc có thể tìm bài từ nguồn đã bỏ theo dõi hoặc bài nằm ngoài bộ lọc Bản tin. Sau khi đánh dấu hoặc lưu, màn hình giữ cụm tìm kiếm và số trang.
+Liên kết cũ `/archive` vẫn mở được, không còn mục riêng trên thanh điều hướng. Đường dẫn này dùng tiêu đề và trích đoạn của bài RSS khả dụng trong thư viện hiện hành. Người đọc có thể tìm bài từ nguồn đã bỏ theo dõi hoặc bài nằm ngoài bộ lọc Bản tin. Sau khi đánh dấu hoặc lưu, màn hình giữ cụm tìm kiếm và số trang.
 
 ## Bản hợp nhất sau kỳ nộp
 
-Bản tin tự mở Thiết lập ở lần đầu cho mỗi hồ sơ trên trình duyệt. Người đọc có thể mở lại, chọn giao diện và chủ đề, theo dõi bốn báo Việt hoặc ba nguồn tiếng Anh, dịch và nghe khi có dịch vụ phù hợp. Lịch sử lưu cục bộ. Phiên đọc cho chọn 1–20 bài, nguồn và từ khóa tạm. Bộ lọc đã lưu áp dụng cho RSS, YouTube hoặc cả hai. Khóa API cho kênh công khai tách khỏi kết nối Google chỉ đọc.
+Bản tin tự mở Thiết lập ở lần đầu cho mỗi hồ sơ trên trình duyệt. Người đọc có thể mở lại, chọn giao diện và chủ đề, theo dõi bốn báo Việt hoặc ba nguồn tiếng Anh, dịch và nghe khi có dịch vụ phù hợp. Lịch sử lưu cục bộ. Phiên đọc cho chọn 1–20 bài, nguồn và từ khóa tạm. Bộ lọc đã lưu áp dụng cho RSS, YouTube hoặc cả hai. Không đưa thư viện kênh công khai cũ vào Bản tin hay Video. Không xóa thư viện này.
+
+Phiên chỉ gồm các bài RSS chưa đọc. N là số bài tối đa, không đặt giới hạn thời gian. Khi bật JavaScript, tiêu đề mở hộp đọc. Khi tắt, liên kết mở trang đọc có nút quay lại. Mỗi hồ sơ có một bộ từ khóa với phạm vi đã chọn. Video của kênh đăng ký có hai dấu độc lập trong H2, theo cả hồ sơ và chủ kênh đã xác minh. Các dấu chỉ thay đổi trong Góc Tin. Xem [tình huống minh họa và phản biện](BAO_VE_GOAL.md).

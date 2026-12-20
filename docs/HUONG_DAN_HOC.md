@@ -1,6 +1,6 @@
 # Học Java qua Góc Tin
 
-[Bản hợp nhất](ban-giao/HUONG_DAN_HOP_NHAT.md) · Thử lần theo một bài qua SourceController → FeedSync → FeedImport → ContentRepository → ReaderFeed → ReadingSessions. Xem các ca trong Others/tests/java/vn/goctin/session.
+[Bản hợp nhất](ban-giao/HUONG_DAN_HOP_NHAT.md) · Thử lần theo một bài qua SourceController → FeedSync → FeedImport → ContentRepository → ReaderFeed → ReadingSessions. Xem các ca trong src/test/java/vn/goctin/session.
 
 Tài liệu tự học và bảo vệ đồ án, dành cho người đã biết Java cơ bản. Hãy chạy một thao tác trên giao diện, đoán ứng dụng sẽ ghi gì, rồi mở đúng class và bài test để đối chiếu. Không cần đọc toàn bộ dự án theo thứ tự thư mục.
 

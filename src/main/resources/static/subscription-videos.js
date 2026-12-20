@@ -13,33 +13,118 @@
   const root = document.querySelector('#discover');
   if (!root) return;
   const storage = document.querySelector('.site-header')?.dataset.libraryStorage || 'goctin.';
-  const grid = root.querySelector('.clips');
-  const status = root.querySelector('[role=status]');
-  const order = root.querySelector('#clip-order');
-  const channel = root.querySelector('#channel-choice');
-  const more = root.querySelector('.load-clips');
   const dialog = document.querySelector('#viewer');
   const content = document.querySelector('#viewer-content');
-  const fold = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d').trim();
-  const query = fold(root.dataset.query || '');
-  const words = (root.dataset.interests || '').split('\n').map(fold).filter(Boolean);
-  const compact = () => root.closest('[data-layout=both]') !== null;
-  let clips = [], message = '', loading = true, limit, queue = [], playing, channelCount = 0;
-  let pending = new Set(), withVideos = 0;
   const unavailable = new Set();
-  const preferences = {};
-  for (const key of ['later', 'hidden', 'opened']) {
-    let ids;
-    try { ids = JSON.parse(localStorage.getItem(storage + key)); } catch {}
-    preferences[key] = new Set(Array.isArray(ids) ? ids : []);
+  let queue = [], playing, timer, request;
+  const panel = () => root.querySelector('.clip-panel');
+  function ids(key) {
+    try {
+      const values = JSON.parse(localStorage.getItem(storage + key));
+      if (Array.isArray(values)) return [...new Set(values.filter(id => typeof id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(id)))].slice(-500);
+    } catch {}
+    return [];
   }
-  function toggle(key, id, enabled) {
-    const ids = preferences[key];
-    ids.delete(id);
-    if (enabled) ids.add(id);
-    while (ids.size > 500) ids.delete(ids.values().next().value);
-    try { localStorage.setItem(storage + key, JSON.stringify([...ids])); } catch {}
+  function markOpened(id) {
+    const opened = new Set(ids('opened'));
+    opened.delete(id);
+    opened.add(id);
+    try { localStorage.setItem(storage + 'opened', JSON.stringify([...opened].slice(-500))); } catch {}
   }
+  function schedule(delay) {
+    clearTimeout(timer);
+    timer = setTimeout(() => refresh(), delay);
+  }
+  function prepare() {
+    const form = root.querySelector('.legacy-clips');
+    if (form) {
+      const later = ids('later'), hidden = ids('hidden');
+      form.elements.namedItem('later').value = later.join(',');
+      form.elements.namedItem('hidden').value = hidden.join(',');
+      form.toggleAttribute('hidden', !later.length && !hidden.length);
+    }
+    schedule(panel().dataset.loading === 'true' ? 2500 : 900000);
+  }
+  function fail() {
+    const status = root.querySelector('[role=status]');
+    status.textContent = 'Không cập nhật được danh sách. ';
+    status.append(button('Thử lại', () => refresh()));
+    schedule(30000);
+  }
+  async function refresh(more = false) {
+    request?.abort();
+    const current = request = new AbortController();
+    const timeout = setTimeout(() => current.abort(), 12000);
+    const params = new URLSearchParams(new FormData(root.querySelector('.clip-filters')));
+    params.set('limit', Math.min(5000, Number(panel().dataset.limit) + (more ? 24 : 0)));
+    try {
+      const response = await fetch('/videos/choices?' + params, {
+        signal: current.signal, cache: 'no-store', headers: {'X-Opened-Videos': ids('opened').join(',')}
+      });
+      if (!response.ok) throw Error();
+      const next = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('.clip-panel');
+      if (!next) throw Error();
+      if (request !== current) return;
+      if (panel().dataset.ticket && panel().dataset.ticket !== next.dataset.ticket) {
+        if (dialog.open) dialog.close();
+        queue = [];
+        unavailable.clear();
+      }
+      panel().replaceWith(next);
+      prepare();
+    } catch {
+      if (request === current) fail();
+    } finally { clearTimeout(timeout); }
+  }
+  root.addEventListener('change', event => {
+    if (event.target.matches('.clip-filters select')) refresh();
+  });
+  root.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.target.closest('.load-clips')) {
+      event.preventDefault();
+      refresh(true);
+      return;
+    }
+    const link = event.target.closest('[data-play]');
+    if (!link || typeof dialog?.showModal !== 'function') return;
+    event.preventDefault();
+    queue = [...root.querySelectorAll('.clip')].map(card => ({
+      id: card.dataset.clipId, publisher: card.dataset.publisher, title: card.querySelector('h3').textContent.trim(),
+      form: card.querySelector('.clip-actions')
+    }));
+    play(queue.find(c => c.id === link.closest('.clip').dataset.clipId));
+  });
+  async function submitChoice(form, submitter) {
+    const data = new FormData(form);
+    data.set('action', submitter.value);
+    submitter.disabled = true;
+    try {
+      const response = await fetch(form.getAttribute('action'), {method:'POST', body:new URLSearchParams(data),
+        signal: AbortSignal.timeout(12000)});
+      if (!response.ok || !response.redirected) throw Error();
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (page.querySelector('.clip-panel')?.dataset.ticket !== form.elements.ticket.value) {
+        location.reload();
+        return;
+      }
+      if (submitter.hasAttribute('aria-pressed')) {
+        const saved = submitter.value === 'save';
+        submitter.value = saved ? 'remove' : 'save';
+        submitter.textContent = saved ? 'Bỏ lưu' : 'Xem sau';
+        submitter.setAttribute('aria-pressed', saved);
+      }
+      await refresh();
+    } catch {
+      fail();
+      if (dialog.open) content.append(node('p','Chưa xác nhận được thay đổi. Hãy tải lại danh sách.', 'notice'));
+    } finally { submitter.disabled = false; }
+  }
+  root.addEventListener('submit', event => {
+    if (!event.target.matches('.clip-actions') || !event.submitter) return;
+    event.preventDefault();
+    submitChoice(event.target, event.submitter);
+  });
   function node(tag, text, cls = '') {
     const el = document.createElement(tag);
     el.className = cls;
@@ -52,95 +137,12 @@
     el.onclick = action;
     return el;
   }
-  function ranked() {
-    const selected = clips.filter(c => !unavailable.has(c.id) && (!channel.value || c.channel === channel.value)
-      && (order.value === 'hidden' ? preferences.hidden.has(c.id) : !preferences.hidden.has(c.id))
-      && (order.value !== 'later' || preferences.later.has(c.id))
-      && (!query || c.search.includes(query)));
-    selected.sort((a,b) => b.time - a.time);
-    if (order.value !== 'for-you') return selected;
-    // Alternate channels so a busy channel cannot occupy the entire front page.
-    const counts = new Map();
-    for (const clip of selected) {
-      const index = counts.get(clip.channel) || 0;
-      counts.set(clip.channel, index + 1);
-      clip.rank = index + (preferences.opened.has(clip.id) ? 8 : 0)
-        - (words.some(w => clip.search.includes(w)) ? 2 : 0)
-        - (preferences.later.has(clip.id) ? 1 : 0);
-    }
-    return selected.sort((a,b) => a.rank - b.rank || b.time - a.time);
-  }
   function saveButton(c) {
-    const saved = () => preferences.later.has(c.id);
-    const label = () => saved() ? 'Đã lưu' : 'Xem sau';
-    const save = button(label(), () => {
-      toggle('later', c.id, !saved());
-      save.textContent = label();
-      save.setAttribute('aria-pressed', saved());
-      render();
-    });
-    save.setAttribute('aria-pressed', saved());
-    return save;
+    const action = c.form.querySelector('[aria-pressed]').cloneNode(true);
+    action.type = 'button';
+    action.onclick = () => submitChoice(c.form, action);
+    return action;
   }
-  function duration(value) {
-    const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value);
-    if (!m) return '';
-    const pad = n => (n || '0').padStart(2,'0');
-    return (m[1] ? m[1] + ':' + pad(m[2]) : m[2] || '0') + ':' + pad(m[3]);
-  }
-  function card(c, list) {
-    const article = node('article', '', 'clip');
-    const start = () => { queue = list.slice(); play(c); };
-    const cover = button('', start, 'clip-cover');
-    cover.setAttribute('aria-label', 'Phát ' + c.title);
-    const img = document.createElement('img');
-    img.loading = 'lazy';
-    img.referrerPolicy = 'no-referrer';
-    img.alt = '';
-    img.src = 'https://i.ytimg.com/vi/' + c.id + '/hqdefault.jpg';
-    img.onerror = () => img.remove();
-    cover.append(img, node('span','▶','clip-play'));
-    const time = duration(c.duration);
-    if (time) cover.append(node('span', time, 'video-cover__duration'));
-    const copy = node('div', '', 'clip-copy');
-    const heading = node('h3', '');
-    heading.append(button(c.title, start, 'headline'));
-    heading.title = c.title;
-    const published = c.time ? ' · ' + new Date(c.time).toLocaleDateString('vi-VN') : '';
-    const actions = node('div', '', 'actions');
-    const hidden = preferences.hidden.has(c.id);
-    actions.append(saveButton(c), button(hidden ? 'Hiện lại' : 'Ẩn', () => {
-      toggle('hidden', c.id, !hidden);
-      render();
-    }));
-    copy.append(heading, node('p', c.publisher + published, 'muted'), actions);
-    article.append(cover, copy);
-    return article;
-  }
-  function render(reset = false) {
-    if (reset || !limit) limit = compact() ? 6 : 24;
-    const list = ranked();
-    grid.replaceChildren(...list.slice(0, limit).map(c => card(c, list)));
-    more.hidden = list.length <= limit;
-    const summary = [];
-    if (channelCount > 0) {
-      const processed = channelCount - pending.size;
-      summary.push('Đã xử lý ' + processed + '/' + channelCount + ' kênh đăng ký',
-        withVideos + ' có video', (processed - withVideos) + ' trống', pending.size + ' đang chờ');
-    }
-    if (list.length) summary.push(list.length + ' video' + (channel.value ? ' từ kênh đang chọn' : ''));
-    if (loading) summary.push('Đang cập nhật…');
-    if (channel.value && pending.has(channel.value)) {
-      summary.push('Kênh đang chờ tải video.');
-    } else if (!list.length && !loading && !message) {
-      summary.push(query ? 'Không có video khớp tìm kiếm.' : 'Chưa có video trong mục này.');
-    }
-    if (message) summary.push(message);
-    status.textContent = summary.join(' · ');
-  }
-  more.onclick = () => { limit += compact() ? 6 : 24; render(); };
-  order.onchange = channel.onchange = () => render(true);
-  document.addEventListener('layoutchange', () => render(true));
   let stopObserving, loopCheck, skipTimer;
   function dispose() {
     clearInterval(loopCheck);
@@ -201,7 +203,7 @@
       },
       onStateChange(e, yt) {
         if (!current() || !playback.matchesVideo?.(e.target, c.id)) return;
-        if (e.data === yt.PlayerState.PLAYING) toggle('opened', c.id, true);
+        if (e.data === yt.PlayerState.PLAYING) markOpened(c.id);
         if (e.data === yt.PlayerState.ENDED && next && autoplay()) play(next);
       },
       onError(event) {
@@ -209,7 +211,7 @@
         const blocked = [100,101,150].includes(event.data);
         if (blocked) {
           unavailable.add(c.id);
-          render();
+          bar.before(node('p', 'Video bị chặn nhúng. Hãy mở trên YouTube.', 'notice'));
         }
         if (blocked && next && skipped < 2 && autoplay()) {
           bar.before(node('p', 'Đang chuyển sang video tiếp theo…', 'notice'));
@@ -220,37 +222,6 @@
       }
     });
   }
-  async function load() {
-    let delay = 900000;
-    try {
-      const response = await fetch('/videos/discover', {cache: 'no-store'});
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      loading = data.loading;
-      pending = new Set((data.channelOptions || []).filter(item => item.pending).map(item => item.id));
-      withVideos = (data.channelOptions || []).filter(item => item.hasVideos).length;
-      message = data.message;
-      clips = data.clips.map(c => ({...c, time: Date.parse(c.published) || 0, search: fold(c.title + ' ' + c.publisher)}));
-      const previous = channel.value;
-      channel.options.length = 1;
-      // Keep every subscription selectable even while a channel is loading or has no public clips.
-      const publishers = new Map((data.channelOptions || []).map(c => [c.id, c.title || c.id]));
-      for (const clip of clips) {
-        if (!publishers.has(clip.channel) || publishers.get(clip.channel) === clip.channel) {
-          publishers.set(clip.channel, clip.publisher || clip.channel);
-        }
-      }
-      channelCount = Math.max(publishers.size, data.channels || 0);
-      for (const [id, name] of publishers) channel.add(new Option(name, id));
-      if (publishers.has(previous)) channel.value = previous;
-      if (loading) delay = 2000;
-    } catch {
-      loading = false;
-      message = 'Không kết nối được. Đang chờ thử lại.';
-      delay = 30000;
-    }
-    render();
-    setTimeout(load, delay);
-  }
-  load();
+  prepare();
+  if (ids('opened').length) refresh();
 })();

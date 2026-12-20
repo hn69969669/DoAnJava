@@ -4,8 +4,8 @@
 
 - Java nằm trong `vn.goctin`. Xem [bản đồ màn hình và mã](doc-ma-nguon.md) để tra route và kiểm thử. Các mốc bên dưới ghi lại quá trình phát triển.
 - `config.LocalLibrary` chọn H2 trước khi Flyway chạy. `app.portable=true` dùng đường dẫn Windows trước đây và giữ tiền tố localStorage cũ. Chế độ thường, cá nhân và demo tách dữ liệu theo tên và chế độ. `config.OpenHome` chỉ mở trình duyệt Windows khi bật `app.open-browser` và đã nhận ApplicationReadyEvent.
-- V8 lưu phạm vi bộ lọc, V9 thêm ngôn ngữ RSS. `backup.BackupArchive` đọc cả bản sao V7, xuất theo V9. `reader.ReaderFeed` giữ truy vấn kho bài riêng với Bản tin. Phiên đọc dùng bộ lọc RSS mặc định và cho sửa tiêu chí tạm.
-- `source.RssRefreshSettings` lưu chu kỳ cạnh H2. `translation` quản lý dịch theo yêu cầu. `video.youtube` nhận khóa công khai, kết nối OAuth chỉ đọc và lưu quyền bằng DPAPI trên Windows. Khóa API nằm trong tệp riêng có quyền truy cập giới hạn. Thông tin kết nối dùng chung theo tài khoản hệ điều hành.
+- V8 lưu phạm vi bộ lọc, V9 thêm ngôn ngữ RSS. V10 thêm lựa chọn video cá nhân. `BeforeUpgrade` yêu cầu H2 sao lưu cạnh tệp trước khi nâng lược đồ hiện có, đọc hết các mục để kiểm CRC và kiểm tra có tệp .mv.db khác rỗng. Lỗi sao lưu dừng nâng cấp. Bản sao H2 này chứa dữ liệu riêng, cần giữ cục bộ. Gói xuất của `BackupArchive` dùng danh sách bảng cho phép, xuất theo V10 và đọc được các gói V6–V9. Gói không chứa lựa chọn cá nhân trên kênh đăng ký, lịch sử trình duyệt hoặc thông tin kết nối.
+- `source.RssRefreshSettings` lưu chu kỳ cạnh H2. `translation` quản lý dịch theo yêu cầu. `video.youtube` kết nối OAuth chỉ đọc và lưu quyền bằng DPAPI trên Windows. Chỉ profile kiểm thử m4 có thể đọc khóa công khai. Thông tin kết nối dùng chung theo tài khoản hệ điều hành.
 - `templates/fragments/site-shell.html` dùng chung cho các trang. `site-interactions.js` mở Thiết lập, `appearance.js` đổi giao diện và `reading-history-store.js` lưu tiến độ riêng theo trình duyệt, cổng và hồ sơ.
 
 # Thiết kế kỹ thuật Góc Tin
@@ -16,7 +16,7 @@ Một ứng dụng MVC phục vụ Thymeleaf và truy vấn cùng một cơ sở
 
 ### Chọn nơi đặt mã
 
-Mọi thành phần ứng dụng nằm dưới `src/main/java/vn/goctin/`. Giữ `GocTinApplication` tại package gốc để Spring tìm thấy component, entity và repository. Kiểm thử đặt dưới `Others/tests/java/vn/goctin/` theo tính năng tương ứng.
+Mọi thành phần ứng dụng nằm dưới `src/main/java/vn/goctin/`. Giữ `GocTinApplication` tại package gốc để Spring tìm thấy component, entity và repository. Kiểm thử đặt dưới `src/test/java/vn/goctin/` theo tính năng tương ứng.
 
 | Package | Sở hữu | Ví dụ |
 | --- | --- | --- |
@@ -52,12 +52,12 @@ GET `/videos?page=` đếm và đọc tối đa 24 video mỗi trang trong cùng
 | Nội dung | `content_item`, `item_source`, `rss_article_url` và định danh bài | Repository nội dung phục vụ truy vấn Bản tin và nhập bài. `FeedImport` điều phối giao dịch cho RSS. |
 | Người đọc | `reader_profile`, `filter_rule`, `user_item_state` | `ReaderFeed.sessionCandidates` lấy bài theo nguồn, bộ lọc và trạng thái. `ItemStates.set` cập nhật trạng thái bài. |
 | Phiên đọc | `reading_session`, `reading_session_item` | `ReadingSessions` tạo phiên, xử lý mục và kết thúc. |
-| Video | `youtube_channel`, `youtube_metadata` và bản ghi video trong `content_item` | `VideoService` nhận tác vụ từ HTTP và lịch. `VideoWriter` áp dụng kết quả trong giao dịch. |
+| Video | `youtube_channel`, `youtube_metadata`, `content_item`, `subscription_video_choice` | `VideoService` và `VideoWriter` đồng bộ kênh công khai trong profile kiểm thử m4. `VideoChoices` và `VideoChoiceRepository` giữ hai dấu riêng theo hồ sơ, kênh chủ và video. |
 | Sao lưu | Gói ZIP V2 và DB thử dưới `data/restore-previews/` | `BackupService` kiểm định dạng, checksum và profile. `BackupStore` đọc nhất quán và nhập dữ liệu trong giao dịch sau khi Flyway tạo DB mới. |
 
 Flyway V7 thêm `feed_time` tính từ ngày đăng, hoặc ngày nhận đầu nếu tin thiếu ngày đăng. Chỉ mục sắp theo `feed_time` và ID nội bộ giảm chi phí phân trang. Bản tin và phiên đọc lấy các trường cần cho lọc, sau đó chỉ đọc đầy đủ các bài trong trang hiển thị. Khi bài thuộc nhiều nguồn, truy vấn theo tập ID để mỗi bài xuất hiện một lần.
 
-GET `/archive` dùng `ReaderFeed.archive` để tìm trong tiêu đề hoặc trích đoạn của bài RSS khả dụng trong H2 của thư viện đang mở. Bản tin tiếp tục dùng nguồn theo dõi và quy tắc đã lưu. Cả hai dùng cùng luồng đọc trạng thái bài. POST trạng thái từ trang tìm bài cũ chuyển về `/archive` với từ khóa và trang đang xem.
+GET `/archive` giữ tương thích liên kết cũ, không có mục riêng trên thanh điều hướng. Đường dẫn này dùng `ReaderFeed.archive` để tìm trong tiêu đề hoặc trích đoạn của bài RSS khả dụng trong H2 của thư viện đang mở. Bản tin tiếp tục dùng nguồn theo dõi và quy tắc đã lưu. Cả hai dùng cùng luồng đọc trạng thái bài. POST trạng thái từ trang tìm bài cũ chuyển về `/archive` với từ khóa và trang đang xem.
 
 `ContentRepository` và `ItemSourceRepository` là điểm đọc/ghi dùng chung của mô hình nội dung. Các lệnh ghi cần giữ nghiệp vụ tại service gọi chúng. `ReaderProfileRepository.lockLocal` là khóa dùng chung cho giao dịch thay đổi trạng thái người đọc, phiên và video. Khi sửa một luồng đang dùng khóa này, kiểm tra cập nhật đồng thời và hành vi khi giao dịch thất bại.
 
@@ -117,8 +117,8 @@ Trước Flyway, `LocalLibrary` xác định một chế độ và tên hồ sơ
 
 | Chế độ | Nguồn và dữ liệu |
 | --- | --- |
-| Thường | Catalog RSS live đã cấu hình, H2 file `~/GocTin/v2/normal/library-mac-dinh/goctin.mv.db` của từng máy. Lịch RSS tắt mặc định. YouTube chỉ gọi API khi có khóa và người dùng yêu cầu. |
-| Cá nhân | RSS thật, kênh thủ công và kết nối Google chỉ đọc tùy chọn. Thư viện riêng dưới personal. |
+| Thường | RSS thật, H2 tại ~/GocTin/v2/normal/library-mac-dinh/goctin.mv.db. Chỉ hiển thị video kênh đăng ký qua OAuth chỉ đọc. |
+| Cá nhân | Thư viện riêng dưới personal. Cùng kết nối Google chỉ đọc trên Windows, tách lựa chọn video theo hồ sơ và chủ tài khoản. |
 | Demo | Catalog và fixture từ classpath, H2 file `~/GocTin/v2/demo/library-mac-dinh/goctin.mv.db`. Lịch và các gọi nguồn live tắt. |
 | Test | Các lớp tích hợp ghim H2 in-memory cho từng ca. Kiểm thử nâng cấp dùng H2 file trong thư mục tạm. Verifier mở JAR tại thư mục làm việc tạm và ghi đè URL DB bằng tham số dòng lệnh. |
 
@@ -126,7 +126,7 @@ Trước Flyway, `LocalLibrary` xác định một chế độ và tên hồ sơ
 
 | Nằm trong repo | Sinh cục bộ hoặc giữ ngoài repo |
 | --- | --- |
-| Mã, test, fixture demo, catalog, cấu hình profile, Flyway V1–V5, Wrapper và checksum | `target/` và JAR, `data/` và file H2, `Others/kiem-thu/logs/` và log, cache Maven, file môi trường cá nhân và khóa API |
+| Mã, test, fixture demo, catalog, cấu hình profile, Flyway V1–V10, Wrapper và checksum | `target/` và JAR, `data/` và file H2, `Others/kiem-thu/logs/` và log, cache Maven, file môi trường cá nhân và khóa API |
 
 ## Đọc và xem trong Bản tin
 
@@ -138,12 +138,34 @@ Trước Flyway, `LocalLibrary` xác định một chế độ và tên hồ sơ
 
 Migration V6 thêm `content_item.cover_url` cho URL ảnh bìa RSS. `RssReader` chuẩn hóa múi giờ RSS và bỏ danh sách bài liên quan của Nhân Dân. `FeedImport` bổ sung URL ảnh cho bài đã nhập khi đồng bộ lại. POST `/sources/start` dùng CSRF và gọi `FeedSync.followAllAndSync` để theo dõi toàn bộ catalog hiện hành và đồng bộ theo yêu cầu.
 
-GET `/items/{id}/body` trả các khối lead, p, heading, image và hls. `ArticlePage` lấy ảnh đầu bài, ảnh tải chậm, mô tả và chú thích. Chỉ cho phép các host ảnh HTTPS đã cấu hình. Trình duyệt hiển thị bằng DOM và textContent, tải ảnh trực tiếp không gửi referrer. Không lưu bản sao ảnh hay toàn văn vào DB. Riêng video HLS Nhân Dân dùng khả năng phát có sẵn của trình duyệt.
+GET `/items/{id}/read` mở trang Thymeleaf. Hộp đọc yêu cầu GET `/items/{id}/body` với `X-Reader-Fragment: 1`. Cả hai dùng `ArticleReader.read` và `fragments/article :: articleBody`. Yêu cầu /body cũ nhận JSON. `ArticlePage` giới hạn nguồn ảnh HTTPS, xử lý đoạn dẫn, đề mục, ảnh, chú thích và HLS. Trình duyệt tải ảnh không gửi referrer. Không lưu toàn văn hoặc ảnh vào H2. Nếu nguồn lỗi hoặc là tin tiếng Anh, giữ thông tin RSS và đường dẫn gốc. POST trạng thái lưu và đọc đi riêng, giữ màn hình, trang, nguồn và từ tìm kiếm.
 
-Form xem nhanh dùng JavaScript phân tích liên kết YouTube thành ID 11 ký tự rồi dựng iframe cùng cơ chế với thẻ video. Không chuyển URL tùy ý đến backend. Demo ẩn form này. Dịch vụ đồng bộ kênh và chính sách dọn metadata giữ nguyên.
+Chỉ profile kiểm thử m4 còn form xem nhanh. Hai chế độ sử dụng hằng ngày không nhận liên kết tùy ý để thêm video. Demo dùng thẻ mẫu ngoại tuyến.
 
 ### Khám phá video từ kênh đã đăng ký
 
-`video.SubscriptionVideoFeed` kiểm tra danh sách đăng ký mỗi 15 phút qua `video.youtube.YouTubeOAuth`. Chỉ dùng kết nối trên loopback khi có quyền, ngoài demo và test. Tái sử dụng `YouTubeClient.fetchSubscribed` để nạp tối đa 50 video gần nhất mỗi kênh, tối đa 10 kênh đến hạn mỗi lượt, làm mới video sau một giờ. Bỏ mục riêng tư và video bị đánh dấu cấm nhúng. Cache RAM tối đa 24 giờ khi nguồn lỗi, loại thông tin cũ khi mất quyền hoặc khi có danh sách đăng ký đầy đủ mới. Không ghi danh sách này vào H2 hoặc mã nguồn. Lần đầu có thể cần đợi tải.
+SubscriptionVideoFeed kiểm tra danh sách đăng ký mỗi 15 phút độc lập với lịch RSS. Mỗi lượt thủ công hoặc theo lịch đọc trọn danh sách trước khi đối chiếu. Khi thiếu trang, giữ lại kết quả trước của cùng tài khoản. Mất quyền hoặc đổi chủ thì ngừng hiển thị dữ liệu cũ. Tải tối đa 10 kênh mỗi lượt, tối đa 50 video mỗi kênh. Tái sử dụng video trong 5 phút với nút cập nhật, 1 giờ với lịch tự động. Chờ 30 giây sau lượt thủ công và tôn trọng thời gian chờ dài hơn từ Google.
 
-`GET /videos/discover` trả snapshot cho `static/subscription-videos.js` trên Bản tin và Video. `ReaderFeed` áp dụng tham số q lên tin trước phân trang. Trình duyệt lọc video theo tên kênh và tiêu đề, xếp theo lượt từng kênh, ưu tiên khớp từ khóa và Xem sau, hạ video đã phát. Chỉ lưu ID trong localStorage, tối đa 500 ID mỗi danh sách. Tải YouTube IFrame API sau khi chọn video. Mã lỗi 100, 101, 150 được bỏ khỏi gợi ý trong trang hiện hành. Bản thường vẫn có luồng kênh nhập tay bằng API key. Không đổi lược đồ.
+PublicVideoController chỉ đăng ký trong demo và profile m4 dành cho kiểm thử riêng. VideoController chỉ truy vấn thư viện thủ công trong hai profile đó. Trong chế độ thường và cá nhân, không đọc khóa, không chạy ScheduledPublicVideos hay VideoRetention, không xóa dữ liệu công khai cũ. Không có thay đổi lược đồ.
+
+`GET /videos/discover` giữ giao diện JSON cũ. Bản tin và Video dùng `VideoChoices.page` và `fragments/video :: discoveryPanel`. GET `/videos/choices` làm mới khối HTML. Java lọc theo từ khóa trong tiêu đề và tên kênh, tách Đã ẩn khỏi Xem sau, xếp ngày mới trước rồi mã video. Dành cho bạn sắp ổn định theo số video trước đó cùng kênh, cộng 8 khi có trong danh sách đã phát của trình duyệt, trừ 1 khi lưu. Khi tắt JS, không có tín hiệu đã phát. Chỉ các video còn trong bộ nhớ kênh và khớp bộ lọc mới hiển thị.
+
+POST `/videos/choices` dùng CSRF, kiểm tra nguồn yêu cầu, mã của lần kết nối và video trong danh sách. `SubscriptionVideoFeed.withAccount` giữ khóa trong lúc `VideoChoices` ghi theo chủ từ `channels.list(mine=true)`, khóa hồ sơ trong giao dịch. Đổi tệp kết nối từ một tiến trình khác làm mất hiệu lực biểu mẫu cũ. Người dùng cần mở lại ứng dụng. `/preview` và `/import` dưới cùng đường dẫn chỉ nhận ID cũ đã đối chiếu, yêu cầu chọn và xác nhận trước khi nhập. Cặp dấu đều tắt là quyết định đã có. Không ghi đè khi nhập lại. Hai trình duyệt có thể dùng chung lựa chọn H2, còn lịch sử nằm riêng.
+
+### Phần trình duyệt đảm nhiệm
+
+| Tệp trong static | Nhiệm vụ |
+| --- | --- |
+| appearance.js | Giao diện sáng, tối và tùy chọn hiển thị. |
+| site-interactions.js | Bố cục, thiết lập, cỡ chữ, hộp đọc và trình phát, tiêu điểm, lưu và phục hồi cuộn. |
+| source-sync.js | Hỏi tiến độ đồng bộ, tải lại giao diện. Khi tắt JS dùng liên kết cập nhật. |
+| article-languages.js | Đổi ngôn ngữ trong hộp đọc, yêu cầu dịch theo thao tác, phát và dừng giọng đọc. |
+| reading-history-store.js | Lưu lịch sử có giới hạn theo trình duyệt và hồ sơ. |
+| reading-history-page.js | Dựng trang lịch sử và mở lại mục. |
+| youtube-playback-history.js | Theo dõi tín hiệu player để ghi và phục hồi vị trí phát khi có thể. |
+| subscription-videos.js | Làm mới HTML, gửi lựa chọn, đọc danh sách cũ để xem trước, điều khiển hàng đợi phát và xử lý lỗi nhúng. |
+
+
+### Xác nhận chủ khi danh sách kênh của tôi rỗng
+
+Nếu channels.list(mine=true) trả đúng một kênh, dùng ID đã kiểm tra của kênh đó. Chỉ khi phản hồi báo 0 và có danh sách rỗng, kiểm toàn bộ subscriptions.list(mine=true). Theo [tài liệu Google](https://developers.google.com/youtube/data/reference/rest/v3/subscriptions), snippet.channelId là mã của người đăng ký. snippet.resourceId.channelId là kênh được theo dõi, không dùng làm khóa chủ. Từ chối xác nhận nếu thiếu mã người đăng ký, có nhiều mã khác nhau, không có đăng ký hoặc phân trang chưa đủ. Không thay đổi phạm vi quyền.

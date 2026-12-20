@@ -22,6 +22,14 @@ final class WindowsOAuthVault implements OAuthVault {
         legacy = directory.resolve("youtube-ca-nhan.dpapi");
     }
 
+    @Override public String version() throws IOException {
+        if (Files.notExists(current, NOFOLLOW_LINKS)) return "";
+        if (!safeDirectory()) throw unavailable();
+        var attrs = Files.readAttributes(current, java.nio.file.attribute.BasicFileAttributes.class, NOFOLLOW_LINKS);
+        if (!attrs.isRegularFile()) throw unavailable();
+        return attrs.fileKey() + "/" + attrs.lastModifiedTime() + "/" + attrs.size();
+    }
+
     public boolean persistent() { return true; }
 
     private boolean safeDirectory() {

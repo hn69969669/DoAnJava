@@ -15,16 +15,18 @@ public class VideoRepository {
 
     record Channel(String id, String status, OffsetDateTime nextAttempt) {}
     public record Video(long id, String videoId, String title, String publisher, String excerpt, String url, String duration) {
-        public String durationLabel() {
-            if (duration == null) return "";
-            try {
-                var time = Duration.parse(duration);
-                return time.toHours() > 0
-                    ? String.format(Locale.ROOT, "%d:%02d:%02d", time.toHours(), time.toMinutesPart(), time.toSecondsPart())
-                    : String.format(Locale.ROOT, "%d:%02d", time.toMinutesPart(), time.toSecondsPart());
-            } catch (java.time.format.DateTimeParseException e) {
-                return duration;
-            }
+        public String durationLabel() { return VideoRepository.durationLabel(duration); }
+    }
+
+    static String durationLabel(String duration) {
+        if (duration == null) return "";
+        try {
+            var time = Duration.parse(duration);
+            return time.toHours() > 0
+                ? String.format(Locale.ROOT, "%d:%02d:%02d", time.toHours(), time.toMinutesPart(), time.toSecondsPart())
+                : String.format(Locale.ROOT, "%d:%02d", time.toMinutesPart(), time.toSecondsPart());
+        } catch (java.time.format.DateTimeParseException e) {
+            return duration;
         }
     }
 

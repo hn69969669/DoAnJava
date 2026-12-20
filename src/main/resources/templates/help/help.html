@@ -90,22 +90,15 @@ $env:GOCTIN_TRANSLATION_GOOGLE_API_KEY = [System.Net.NetworkCredential]::new('',
       <h2 id="xem-video">Xem video đúng cách</h2>
       <p th:unless="${demo}">Để xem kênh đã đăng ký, vào <a href="/videos#youtube-personal">Video → Kênh đã đăng ký</a>.
         Chọn <strong>Dùng kết nối đã lưu trên máy</strong> nếu có. Nếu chưa có, chọn tệp JSON OAuth loại Desktop app theo hướng dẫn tại đó,
-        bấm <strong>Kết nối với Google</strong> rồi cấp quyền chỉ đọc. Mục <strong>Dành cho bạn</strong> tự tải video, không cần API key.</p>
-      <p th:unless="${demo}">Đã có liên kết? Chọn <strong>Video → Mở liên kết YouTube</strong>. Cách này không cần khóa API; chỉ video cho phép nhúng mới phát trong Góc Tin.</p>
+        bấm <strong>Kết nối với Google</strong> rồi cấp quyền chỉ đọc. Mục <strong>Dành cho bạn</strong> tự tải video. Tệp JSON chỉ cấu hình ứng dụng lần đầu. Khi đã có cấu hình, bấm Kết nối lại để cấp quyền lại.</p>
+      <p th:unless="${demo}">Xem sau và Đã ẩn dùng chung trong cùng hồ sơ và kênh chủ đã xác minh. Ẩn vẫn giữ dấu Xem sau.
+        Chọn Đã ẩn rồi Hiện lại để đưa video về danh sách. Nếu có dữ liệu cũ, hãy dùng đúng trình duyệt và cổng,
+        chọn Xem trước danh sách cũ, kiểm tra kênh nhận và chọn từng mục. Bản gốc vẫn còn.</p>
       <p th:if="${demo}">Vào <strong>Video</strong>, chọn <strong>Nạp video mô phỏng</strong>. Bạn thấy hai thẻ mẫu, không phát YouTube thật trong chế độ này.</p>
-      <details th:unless="${demo}">
-        <summary>Đồng bộ video từ kênh công khai</summary>
-        <ol>
-          <li><a href="https://developers.google.com/youtube/data/guides/authentication#project-setup">Bật YouTube Data API v3 và tạo API key</a> trong dự án Google Cloud được phép dùng.</li>
-          <li>Trong <strong>Video → Kênh YouTube công khai → Khóa API YouTube</strong>, nhập khóa rồi bấm <strong>Lưu khóa</strong>. Bước này chưa thử khóa với Google.</li>
-          <li>Nhập <strong>Channel ID công khai</strong> bắt đầu bằng <code>UC</code>, không phải <code>@handle</code>, rồi bấm <strong>Đồng bộ kênh</strong>.</li>
-        </ol>
-        <p>Khóa lưu theo tài khoản hệ điều hành, không nằm trong gói sao lưu đọc tin. Không gửi khóa qua chat. Bộ chạy Windows thử cập nhật các kênh đã thêm khoảng 30 phút một lần khi còn mở và có khóa.</p>
-      </details>
       <details th:unless="${demo}">
         <summary>Video từ những kênh đã đăng ký</summary>
         <p>Chọn <strong>Tất cả kênh</strong> để lọc theo một kênh. Chọn <strong>Cập nhật ngay</strong> để kiểm tra thay đổi đăng ký.
-          Góc Tin không đăng ký hoặc hủy đăng ký kênh thay bạn. Nếu Google báo hết hạn, mở <strong>Kết nối lại hoặc ngắt kết nối</strong> và bấm <strong>Kết nối lại</strong>.</p>
+          Góc Tin không đăng ký hoặc hủy đăng ký kênh thay bạn. Nếu Google báo hết hạn, bấm <strong>Kết nối lại</strong>.</p>
       </details>
       <div class="actions"><a class="button button--light" th:href="@{/videos}">Mở Video</a></div>
     </section>

@@ -58,11 +58,13 @@ class ReaderController {
     private final ItemStates states;
 
     private final VideoService videos;
+    private final vn.goctin.video.VideoChoices choices;
     private final ArticleReader reader;
     private final FeedSync rss;
 
     ReaderController(VideoService videos, ArticleReader reader, Subscriptions subscriptions, ReaderFeed feed,
-                     ReaderRules rules, ItemStates states, FeedSync rss) {
+                     ReaderRules rules, ItemStates states, FeedSync rss, vn.goctin.video.VideoChoices choices) {
+        this.choices = choices;
         this.subscriptions = subscriptions;
         this.videos = videos;
         this.reader = reader;
@@ -70,6 +72,34 @@ class ReaderController {
         this.rules = rules;
         this.states = states;
         this.rss = rss;
+    }
+
+    @GetMapping("/items/{id}/read")
+    String read(@PathVariable long id, @RequestParam(defaultValue = "feed") String view,
+                @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Long source,
+                @RequestParam(defaultValue = "") String q, Model model) {
+        if (q.length() > 120 || page < 0 || page > 10_000) throw new InvalidInputException();
+        var target = ArticleList.fromForm(view);
+        boolean session = "session".equals(view);
+        var article = reader.read(id);
+        model.addAttribute("article", article);
+        model.addAttribute("item", article.item());
+        model.addAttribute("state", states.states(List.of(id)).getOrDefault(id, new ItemStates.State(false, false)));
+        model.addAttribute("view", target.key);
+        model.addAttribute("listPath", session ? "/sessions" : target.path);
+        model.addAttribute("heading", session ? "Phiên đọc" : target.heading);
+        model.addAttribute("inSession", session);
+        model.addAttribute("selected", target == ArticleList.FEED ? source : null);
+        model.addAttribute("pageNumber", page);
+        model.addAttribute("q", q);
+        model.addAttribute("hasQuery", !q.isBlank());
+        return "reader/article";
+    }
+
+    @GetMapping(value = "/items/{id}/body", headers = "X-Reader-Fragment=1")
+    String bodyFragment(@PathVariable long id, Model model) {
+        model.addAttribute("article", reader.read(id));
+        return "fragments/article :: articleBody";
     }
 
     @GetMapping("/items/{id}/body")
@@ -86,8 +116,9 @@ class ReaderController {
 
     @GetMapping("/")
     String feed(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Long source,
-                @RequestParam(defaultValue = "") String q, Model model) {
+                @RequestParam(defaultValue = "") String q, Model model, jakarta.servlet.http.HttpServletRequest request) {
         q = q.strip();
+        if (q.length() > 120) throw new InvalidInputException();
         model.addAttribute("q", q);
         var saved = rules.selection();
         var youtubeRules = saved.youtubeRules();
@@ -95,7 +126,8 @@ class ReaderController {
         model.addAttribute("filterScope", saved.scope().name());
         model.addAttribute("interests", rules.text(youtubeRules, "INCLUDE"));
         model.addAttribute("page", feed.page(page, source, false, q, saved.rssRules()));
-        boolean personal = videos.personal();
+        boolean personal = videos.personal() && vn.goctin.video.VideoOrigin.local(request);
+        if (personal) model.addAttribute("clipsPage", choices.page("for-you", "", q, 6, java.util.Set.of()));
         model.addAttribute("personal", personal);
         // Keep manually added channels in the Video library, not in the subscriptions feed.
         var recentVideos = personal ? List.of() : videos.recentVideos(youtubeRules);
@@ -192,6 +224,7 @@ class ReaderController {
                  @RequestParam(defaultValue = "feed") String view, @RequestParam(defaultValue = "0") int page,
                  @RequestParam(required = false) Long source, @RequestParam(defaultValue = "") String q,
                  RedirectAttributes redirect) {
+        if (q.length() > 120 || page < 0 || page > 10_000) throw new InvalidInputException();
         states.set(id, field, value);
         var target = ArticleList.fromForm(view);
         if (!q.isBlank()) redirect.addAttribute("q", q);

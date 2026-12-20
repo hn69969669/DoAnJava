@@ -62,20 +62,11 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
                 assert page.locator("html").get_attribute("data-goc-theme") == "dark"
                 assert page.locator("#home-setup").is_hidden()
                 page.locator("#open-setup").click()
-                page.locator("#home-setup a[href$='youtube-credentials']").click()
-                page.wait_for_selector("#youtube-api-key")
-                assert page.locator("#youtube-api-key").get_attribute("type") == "password"
-                assert not page.locator("#youtube-api-key").input_value()
-                sample = "offline-test-key-not-real-2026"
-                page.locator("#youtube-api-key").fill(sample)
-                page.locator("form[action='/videos/api-key'] button").click()
-                page.wait_for_selector("form[action='/videos/api-key/remove']")
-                assert (Path(temp)/"ui-test-key").exists()
-                assert sample not in page.content() and sample not in page.url
-                page.locator("form[action='/videos/api-key/remove'] button").click()
-                page.get_by_text("Đã xóa khóa API YouTube khỏi máy này.").wait_for()
+                page.locator("#home-setup a[href$='youtube-personal']").click()
+                page.wait_for_selector("#youtube-personal")
+                assert not page.locator("#youtube-api-key, #manage-channels, #youtube-url").count()
                 assert not (Path(temp)/"ui-test-key").exists()
-                print("PASS first visit, dark theme persistence, API save/remove", flush=True)
+                print("PASS first visit, dark theme persistence, subscriptions only", flush=True)
                 continue
             if opened:
                 assert page.evaluate("document.documentElement.style.fontSize") == "22px"
@@ -109,10 +100,10 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
             print("Checked 10 pages and 3 layouts at 22px x 320/390/768/1280", flush=True)
             page.goto(origin)
             page.locator("[data-mode=both]").click()
-            first = page.locator(".story h3 button").first
+            first = page.locator(".story h3 a.headline").first
             first.click()
             page.keyboard.press("Escape")
-            page.wait_for_function("document.activeElement.matches('.story h3 button')")
+            page.wait_for_function("document.activeElement.matches('.story h3 a.headline')")
             page.goto(origin+"/sessions")
             page.locator("#include").fill("")
             page.locator("#keywords button").get_by_text("JavaScript",exact=True).click()
