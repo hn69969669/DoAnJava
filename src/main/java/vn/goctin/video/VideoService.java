@@ -19,6 +19,7 @@ import vn.goctin.video.youtube.YouTubeClient;
 public class VideoService {
     private static final int PAGE_SIZE = 24;
     private static final Logger log = LoggerFactory.getLogger(VideoService.class);
+    private final boolean libraryEnabled;
     private final VideoWriter writer;
     private final SubscriptionVideoFeed subscriptionVideoFeed;
     private final VideoRepository repository;
@@ -27,7 +28,9 @@ public class VideoService {
     private final ReaderRules rules;
 
     VideoService(SubscriptionVideoFeed subscriptionVideoFeed, VideoWriter writer, VideoRepository repository,
-                 YouTubeClient client, CatalogService catalog, ReaderRules rules) {
+                 YouTubeClient client, CatalogService catalog, ReaderRules rules,
+                 org.springframework.core.env.Environment environment) {
+        libraryEnabled = environment.matchesProfiles("demo", "m4");
         this.subscriptionVideoFeed = subscriptionVideoFeed;
         this.writer = writer;
         this.repository = repository;
@@ -35,6 +38,8 @@ public class VideoService {
         this.catalog = catalog;
         this.rules = rules;
     }
+
+    boolean libraryEnabled() { return libraryEnabled; }
 
     boolean configured() {
         return client.configured();
@@ -45,7 +50,7 @@ public class VideoService {
     }
 
     public boolean hasAvailableVideos() {
-        return repository.visibleCount(VideoWriter.now().minusDays(VideoWriter.RETENTION_DAYS)) > 0;
+        return libraryEnabled && repository.visibleCount(VideoWriter.now().minusDays(VideoWriter.RETENTION_DAYS)) > 0;
     }
 
     // Both subscription clips and manually added videos expose title and channel name.
@@ -66,6 +71,7 @@ public class VideoService {
 
     @Transactional(readOnly = true)
     public List<VideoRepository.Video> recentVideos(List<ReaderRules.Rule> selection) {
+        if (!libraryEnabled) return List.of();
         var cutoff = VideoWriter.now().minusDays(VideoWriter.RETENTION_DAYS);
         if (selection.isEmpty()) return repository.videos(cutoff, PAGE_SIZE, 0);
         return repository.videos(cutoff, matchingIds(cutoff, selection, PAGE_SIZE));

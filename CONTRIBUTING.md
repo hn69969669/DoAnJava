@@ -25,3 +25,7 @@ Dùng `Others/automation/backlog.json` làm danh sách công việc kỹ thuật
 Một thành viên khác nhận checkout sạch, cài JDK 21 và tự làm theo README. Dùng git checkout đặt trong đường dẫn có dấu và khoảng trắng, cache Maven mới và không cấp khóa API. Sau lần build đầu, chạy JAR demo khi ngắt kết nối Internet. Bắt đầu tính giờ từ khi mở README tới lúc trang demo hiển thị và nhập được dữ liệu mẫu.
 
 Ghi vào `TIEN_DO.md` người chạy, máy và hệ điều hành, commit hoặc snapshot, lệnh, thời gian, bước vướng, lỗi quan sát được và thay đổi tài liệu đã thử lại. Giữ mục này ở trạng thái chờ cho đến khi có lượt chạy của thành viên khác.
+
+## Bàn giao V10
+
+Nhóm ba người có thể chia nguồn và sao lưu, đọc và dịch, video và OAuth. Nhóm bốn người giao sao lưu, dịch và tích hợp cho người thứ tư. Mỗi phần có người khác kiểm tra chéo theo [ma trận](Others/tai-lieu/MA_TRAN_KIEM_THU.md). Khi bàn giao ghi rõ người chạy và người rà, commit cùng thay đổi chưa commit, SHA-256 JAR, hồ sơ tạm, lệnh và bằng chứng. Đổi JAR thì kiểm tra lại các luồng liên quan và hai lượt cuối. Xem [biên bản](Others/kiem-thu/goal/7c/NGHIEM_THU.md) trước khi báo kết quả cho nhóm.

@@ -25,7 +25,7 @@ Chuyển thao tác đồng bộ RSS trên giao diện sang chạy nền. Nghiệ
 
 Đo truy vấn Bản tin trước và sau khi thêm chỉ mục thứ tự và rút gọn dữ liệu đọc để lọc. Dùng bản sao cùng fixture 15.000 bài xen bốn nguồn, đối chiếu thứ tự ID theo từ phổ biến, từ hiếm, trang sâu, nguồn theo dõi và tìm kiếm không dấu. Thử nâng từ V6 và mở lại gói sao lưu V2 cũ.
 
-Tích hợp tìm bài cũ trong toàn bộ tin RSS đã tải của thư viện đang mở. Nghiệm thu tìm không dấu theo tiêu đề và trích đoạn, phân trang, bài từ nguồn đã bỏ theo dõi và giữ truy vấn sau khi lưu hoặc đánh dấu.
+Duy trì đường dẫn tương thích /archive để tìm trong toàn bộ tin RSS đã tải của thư viện đang mở. Không thêm lại mục riêng trên thanh điều hướng. Nghiệm thu tìm không dấu theo tiêu đề và trích đoạn, phân trang, bài từ nguồn đã bỏ theo dõi và giữ truy vấn sau khi lưu hoặc đánh dấu.
 
 Phân trang thư viện video đã đồng bộ thủ công. Nghiệm thu thư viện có hơn 100 mục, thứ tự ổn định khi trùng ngày đăng, tổng chỉ tính video còn khả dụng, kiểm đủ các trang qua công cụ M4 và kết quả sau khi gỡ một kênh.
 

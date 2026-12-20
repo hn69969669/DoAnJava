@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhập video · Góc Tin</title><link rel="stylesheet" th:href="@{/goc-tin.css}">
+<link rel="stylesheet" th:href="@{/appearance.css}"></head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav('videos')}"></header>
+<main class="shell reading-page stack">
+  <h1>Nhập video từ trình duyệt</h1>
+  <p>Danh sách cũ không ghi tài khoản. Chỉ chọn video thuộc tài khoản bạn muốn dùng. Bản gốc và Lịch sử vẫn được giữ.</p>
+  <p>Kênh đang kết nối <strong th:text="${preview.account}"></strong></p>
+  <p th:text="${'Không đối chiếu được ' + preview.unknown + ' video. Giữ nguyên ' + preview.existing + ' lựa chọn đã có.'}"></p>
+  <form class="panel stack" th:unless="${preview.rows.empty}" th:action="@{/videos/choices/import}" method="post">
+    <input type="hidden" name="ticket" th:value="${preview.ticket}">
+    <label th:each="row : ${preview.rows}">
+      <input type="checkbox" name="selected" th:value="${(row.later ? (row.hidden ? 'B' : 'L') : 'H') + row.clip.id}">
+      <span th:text="${row.clip.title + ' · ' + row.clip.publisher + (row.later ? ' · Xem sau' : '') + (row.hidden ? ' · Đã ẩn' : '')}"></span>
+    </label>
+    <label><input type="checkbox" name="confirmed" value="true" required> Tôi đã kiểm tra đúng kênh nhận bên trên.</label>
+    <button>Nhập mục đã chọn</button>
+  </form>
+  <a href="/videos#discover">Quay lại Video</a>
+</main></body></html>

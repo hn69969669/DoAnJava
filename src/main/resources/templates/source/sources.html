@@ -26,6 +26,7 @@
   <p th:if="${notice}" class="notice" role="status" th:text="${notice}"></p>
   <p th:if="${progress.running or (notice == null and !progress.message.isEmpty())}" class="notice" role="status"
      th:attr="data-sync-running=${progress.running},data-sync-url=@{/sources/progress}" th:text="${progress.message}"></p>
+  <noscript th:if="${progress.running}"><a th:href="@{/sources}">Làm mới để kiểm tra tiến độ</a></noscript>
   <section th:if="${refreshOptions != null}" id="rss-auto" aria-labelledby="rss-auto-heading">
     <div class="section-label"><h2 id="rss-auto-heading">Cập nhật RSS tự động</h2></div>
     <form class="panel stack" method="post" th:action="@{/sources/auto-refresh}">

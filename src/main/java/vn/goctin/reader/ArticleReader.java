@@ -35,7 +35,22 @@ class ArticleReader {
     }
 
     List<ArticlePage.Block> paragraphs(long id) {
+        return paragraphs(availableArticle(id));
+    }
+
+    record Document(ContentItem item, List<ArticlePage.Block> blocks, boolean showExcerpt) {}
+
+    Document read(long id) {
         var item = availableArticle(id);
+        var blocks = paragraphs(item);
+        var excerpt = item.getExcerpt();
+        var first = blocks.isEmpty() ? null : blocks.getFirst();
+        boolean duplicate = first != null && ("lead".equals(first.kind())
+            || ("p".equals(first.kind()) && excerpt != null && first.text().startsWith(excerpt)));
+        return new Document(item, blocks, excerpt != null && !excerpt.isBlank() && !duplicate);
+    }
+
+    private List<ArticlePage.Block> paragraphs(ContentItem item) {
         if ("en".equals(item.getLanguage())) return List.of();
         if (catalog.isDemo()) return page.demo(item.getOriginalUrl());
         try {

@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
+import static vn.goctin.video.VideoOrigin.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
@@ -22,31 +22,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class YouTubeConnectionController {
     private static final String VIDEO_PAGE = "redirect:/videos#youtube-personal";
     private static final String EXPIRED = "Phiên kết nối không hợp lệ hoặc đã hết hạn. Mở lại trang Video rồi thử lại.";
-    private static final Set<String> LOOPBACK = Set.of("127.0.0.1", "::1", "0:0:0:0:0:0:0:1");
     private final YouTubeOAuth oauth;
     private final SubscriptionVideoFeed feed;
 
     YouTubeConnectionController(YouTubeOAuth oauth, SubscriptionVideoFeed feed) {
         this.oauth = oauth;
         this.feed = feed;
-    }
-
-    static boolean local(HttpServletRequest request) {
-        int port = request.getLocalPort();
-        String host = request.getHeader("Host");
-        return port > 0 && port <= 65535 && "http".equals(request.getScheme())
-            && request.getContextPath().isEmpty()
-            && (("127.0.0.1:" + port).equals(host) || (port == 80 && "127.0.0.1".equals(host)))
-            && LOOPBACK.contains(request.getRemoteAddr()) && LOOPBACK.contains(request.getLocalAddr());
-    }
-
-    // Every mutation except the provider callback is a Spring Security CSRF-protected form POST.
-    private static void requireForm(HttpServletRequest request) {
-        String origin = request.getHeader("Origin");
-        if (!local(request) || request.getQueryString() != null
-                || (origin != null && !origin.equals("http://" + request.getHeader("Host")))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        }
     }
 
     @PostMapping(value = "/start", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -121,9 +102,7 @@ class YouTubeConnectionController {
     @PostMapping("/refresh")
     String refresh(HttpServletRequest request, RedirectAttributes redirect) {
         requireForm(request);
-        if (!feed.enabled()) return notice(redirect, "Kết nối với Google để cập nhật các kênh đã đăng ký.");
-        feed.requestRefresh();
-        return notice(redirect, "Xem kết quả trong Dành cho bạn. Các lần bấm gần nhau có thể được gộp trong 30 giây hoặc chờ giới hạn của Google.");
+        return notice(redirect, feed.requestRefresh());
     }
 
     @PostMapping("/disconnect")

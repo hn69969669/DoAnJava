@@ -55,7 +55,7 @@ echo Goc Tin - %MODE% - http://127.0.0.1:%SERVER_PORT% - Ctrl+C de dung
 if /I "%APP_PORTABLE%"=="true" set "APP_LIBRARY="
 if not defined APP_OPEN_BROWSER set "APP_OPEN_BROWSER=true"
 if not defined APP_SYNC_SCHEDULED_ENABLED set "APP_SYNC_SCHEDULED_ENABLED=true"
-if not defined APP_YOUTUBE_PUBLIC_SYNC_ENABLED set "APP_YOUTUBE_PUBLIC_SYNC_ENABLED=true"
+set "APP_YOUTUBE_PUBLIC_SYNC_ENABLED=false"
 if "%MODE%"=="demo" (
   set "GOCTIN_YOUTUBE_SYNC_ENABLED=false"
   set "APP_SYNC_SCHEDULED_ENABLED=false"

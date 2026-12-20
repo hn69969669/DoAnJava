@@ -15,8 +15,8 @@
   const bookmark = storage + 'return';
   document.addEventListener('submit', event => {
     const form = event.target;
-    if (!form.action.includes('/items/') || !form.action.endsWith('/state')) return;
-    const card = form.closest('[data-item-id]');
+    if (!/^\/items\/\d+\/state$/.test(form.getAttribute('action') || '')) return;
+    const card = form.closest('[data-item-id]') || form.returnCard;
     if (!card) return;
     try {
       sessionStorage.setItem(bookmark, JSON.stringify({id:card.dataset.itemId, field:form.elements.field.value,
@@ -398,34 +398,6 @@
     play(id, 'Video YouTube');
   };
 
-  function renderBlock(block) {
-    if (block.kind === 'lead') return element('p', block.text, 'lead');
-    if (block.kind === 'hls') {
-      const video = document.createElement('video');
-      const fallback = element('p', 'Trình duyệt không phát được video này. Bạn có thể xem tại liên kết bài gốc bên dưới.', 'notice');
-      if (!video.canPlayType('application/vnd.apple.mpegurl')) return fallback;
-      video.controls = true;
-      video.preload = 'none';
-      video.onerror = () => video.replaceWith(fallback);
-      video.src = block.src;
-      return video;
-    }
-    if (block.kind !== 'image') return element(block.kind === 'heading' ? 'h3' : 'p', block.text);
-    const figure = element('figure', '');
-    const photo = document.createElement('img');
-    photo.alt = block.text;
-    photo.referrerPolicy = 'no-referrer';
-    photo.decoding = 'async';
-    const unavailable = () => photo.replaceWith(element('small', 'Ảnh không tải được. ' + block.text, 'muted'));
-    figure.append(photo);
-    if (block.src) {
-      photo.onerror = unavailable;
-      photo.src = block.src;
-    } else unavailable();
-    if (block.caption) figure.append(element('figcaption', block.caption));
-    return figure;
-  }
-
   function trackArticle(entry, body, finish, signal) {
     const store = window.GocTinHistory;
     if (!store) return () => {};
@@ -545,7 +517,11 @@
     lead.hidden = !excerpt;
     const actions = element('div', '', 'actions');
     if (card) {
-      for (const form of card.querySelectorAll('.story__actions form')) actions.append(form.cloneNode(true));
+      for (const form of card.querySelectorAll('.story__actions form')) {
+        const copy = form.cloneNode(true);
+        copy.returnCard = card;
+        actions.append(copy);
+      }
       const next = card.nextElementSibling?.querySelector('.headline[data-read]');
       if (next) {
         const more = element('button', 'Bài tiếp theo →');
@@ -610,25 +586,34 @@
         return;
       }
       if (language === 'vi') enableVietnameseVoice([entry.title, excerpt].filter(Boolean).join('. '));
-      const response = await fetch(articleBase + '/' + entry.id + '/body', {signal: request.signal});
-      const blocks = response.ok ? await response.json() : [];
+      const response = await fetch(articleBase + '/' + entry.id + '/body', {
+        signal: request.signal, headers: {'X-Reader-Fragment': '1'}
+      });
+      const html = response.ok ? await response.text() : '';
       if (!active()) return;
       body.replaceChildren();
       if (response.status === 404) {
         fallback('Bài không còn khả dụng trong thư viện. Tiến độ trước đó được giữ nguyên.');
         return;
       }
-      if (!Array.isArray(blocks) || !blocks.length) {
+      const fragment = html && new DOMParser().parseFromString(html, 'text/html').querySelector('.article-body');
+      if (!fragment?.childElementCount) {
         fallback(excerpt ? 'Chưa tải được nội dung bài. Trên đây là trích đoạn RSS.' : 'Chưa tải được nội dung bài.');
         return;
       }
-      if (blocks[0].kind === 'lead' || (excerpt && blocks[0].kind === 'p' && blocks[0].text?.startsWith(excerpt))) lead.remove();
-      body.replaceChildren(...blocks.map(renderBlock));
-      enableVietnameseVoice([entry.title, lead.isConnected ? excerpt : '', ...blocks
-        .filter(block => ['p', 'lead', 'heading'].includes(block.kind)).map(block => block.text)]
-        .filter(Boolean).join('. '));
+      if (fragment.dataset.excerpt === 'false') lead.remove();
+      for (const image of fragment.querySelectorAll('img')) {
+        image.onerror = () => image.replaceWith(element('small', 'Ảnh không tải được. ' + image.alt, 'muted'));
+      }
+      for (const video of fragment.querySelectorAll('video')) {
+        video.onerror = () => video.replaceWith(element('p', 'Không phát được video. Hãy mở bài gốc.', 'notice'));
+        if (!video.canPlayType('application/vnd.apple.mpegurl')) video.onerror();
+      }
+      body.replaceChildren(...fragment.childNodes);
+      enableVietnameseVoice([entry.title, lead.isConnected ? excerpt : '',
+        ...Array.from(body.querySelectorAll('p, h3'), node => node.textContent)].filter(Boolean).join('. '));
       if (!card) store?.save(entry);
-      if (!blocks.some(block => block.kind === 'p' && block.text?.trim())) {
+      if (!body.querySelector('p:not(.lead, .notice)')) {
         fallback('Chỉ tải được một phần nội dung. Tiến độ trước đó được giữ nguyên.');
       } else if (store?.available?.() !== false && store) {
         const finish = element('button', 'Đánh dấu đọc xong · Lịch sử', 'button--light');
@@ -649,9 +634,17 @@
     const card = button?.closest('article');
     const title = card?.querySelector('h2, h3')?.textContent.trim();
     if (!title) return;
-    if (button.hasAttribute('data-watch')) return play(card.dataset.player, title, card);
+    if (button.hasAttribute('data-watch')) {
+      if (button.tagName === 'A' && (typeof viewer?.showModal !== 'function' || event.ctrlKey || event.metaKey
+          || event.shiftKey || event.altKey || event.defaultPrevented)) return;
+      event.preventDefault?.();
+      return play(card.dataset.player, title, card);
+    }
     const id = card.dataset.itemId || card.dataset.currentId;
     if (!id || !/^[1-9]\d{0,18}$/.test(id)) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+    if (button.tagName === 'A' && typeof viewer?.showModal !== 'function') return;
+    event.preventDefault?.();
     readArticle({
       kind: 'article', id, title,
       publisher: card.querySelector('.story__publisher')?.textContent.trim() || '',

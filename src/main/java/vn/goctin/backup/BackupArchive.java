@@ -23,7 +23,7 @@ import java.util.zip.ZipOutputStream;
 
 /** Owns the portable ZIP/JSON format; never opens a database. */
 final class BackupArchive {
-    static final String SCHEMA_VERSION = "9";
+    static final String SCHEMA_VERSION = "10";
     private static final int FORMAT_VERSION = 2;
     private static final int MANIFEST_LIMIT = 64 * 1024;
     private static final int PAYLOAD_LIMIT = 16 * 1024 * 1024;
@@ -89,7 +89,7 @@ final class BackupArchive {
         if (!counts(data).equals(manifest.counts())) {
             throw new BackupFormatException("Số dòng không khớp manifest.");
         }
-        if (!SCHEMA_VERSION.equals(manifest.schemaVersion())) {
+        if (Set.of("5", "6", "7", "8").contains(manifest.schemaVersion())) {
             addDefaultArticleLanguage(data);
         }
         if (LEGACY_SCHEMAS.contains(manifest.schemaVersion())) {
@@ -104,7 +104,7 @@ final class BackupArchive {
     private static boolean supported(Manifest manifest) {
         return manifest.schemaVersion() != null && switch (manifest.formatVersion()) {
             case 1 -> LEGACY_SCHEMAS.contains(manifest.schemaVersion());
-            case FORMAT_VERSION -> Set.of("6", "7", "8", SCHEMA_VERSION).contains(manifest.schemaVersion());
+            case FORMAT_VERSION -> Set.of("6", "7", "8", "9", SCHEMA_VERSION).contains(manifest.schemaVersion());
             default -> false;
         };
     }

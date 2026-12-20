@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${(item.title ?: 'Đọc bài') + ' · Góc Tin'}"></title>
+  <link rel="stylesheet" th:href="@{/goc-tin.css}">
+  <link rel="stylesheet" th:href="@{/appearance.css}">
+</head>
+<body>
+<header th:replace="~{fragments/site-shell :: nav(${inSession ? 'session' : view})}"></header>
+<main class="shell reading-page stack">
+  <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
+  <a class="text-link" th:href="${inSession} ? @{/sessions} : @{${listPath}(page=${pageNumber},source=${selected},q=${q})}"
+     th:text="${'← ' + heading}"></a>
+  <article class="stack">
+    <p class="story__publisher" th:text="${item.publisher}"></p>
+    <h1 th:lang="${item.language}" th:text="${item.title ?: 'Bài không có tiêu đề'}"></h1>
+    <p class="lead" th:if="${article.showExcerpt}" th:lang="${item.language}" th:text="${item.excerpt}"></p>
+    <div th:replace="~{fragments/article :: articleBody}"></div>
+    <p class="notice" th:if="${article.blocks.empty}">Chỉ có thông tin từ RSS. Mở bài gốc để đọc đầy đủ.</p>
+    <div class="actions">
+      <a class="original" th:unless="${demo}" th:href="${item.originalUrl}" target="_blank" rel="noopener noreferrer">Bài gốc ↗</a>
+      <a th:if="${inSession}" class="button" th:href="@{/sessions}">Trở về phiên để xử lý bài</a>
+      <th:block th:unless="${inSession}">
+        <form th:replace="~{fragments/article :: stateForm('read', ${state.read}, ${state.read ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'})}"></form>
+        <form th:replace="~{fragments/article :: stateForm('saved', ${state.saved}, ${state.saved ? 'Bỏ lưu' : 'Để đọc sau'})}"></form>
+      </th:block>
+    </div>
+  </article>
+</main>
+</body>
+</html>

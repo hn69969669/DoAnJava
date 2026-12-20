@@ -7,7 +7,7 @@
 <header th:replace="~{fragments/site-shell :: nav('session')}"></header>
 <main class="shell session-layout">
   <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
-  <div class="page-intro"><h1>Phiên đọc</h1><p>Chọn số bài và đọc từng bài theo thứ tự.</p></div>
+  <div class="page-intro"><h1>Phiên đọc</h1><p>Chọn 1–20 bài RSS chưa đọc. Bài mới nhất xếp trước, một nguồn có thể chiếm cả phiên.</p></div>
   <p class="notice" role="status" th:if="${notice}" th:text="${notice}"></p>
   <form id="session-builder" class="panel stack" th:unless="${sessionView}" method="post" th:action="@{/sessions}">
     <p>Chỉ dùng cho phiên này. Từ khóa khớp trọn từ. Ô tìm kiếm tạm trên Bản tin không áp dụng ở đây.</p>
@@ -42,7 +42,7 @@
     <article class="session-current" th:if="${sessionView.current != null}" th:with="current=${sessionView.current}" th:attr="data-current-id=${current.itemId}">
       <h2 th:text="${current.available ? current.title : 'Bài không còn khả dụng'}"></h2>
       <p class="story__excerpt" th:if="${current.available}" th:text="${current.excerpt}"></p>
-      <button th:if="${current.available}" data-read>Đọc tại đây</button>
+      <a class="button" th:if="${current.available}" data-read th:href="@{/items/{id}/read(id=${current.itemId},view=session)}">Đọc tại đây</a>
       <p th:if="${current.available and !demo}"><a class="text-link original" target="_blank" th:href="${current.url}" rel="noopener noreferrer">Mở bài gốc ↗</a></p>
       <form class="actions" method="post" th:action="@{/sessions/{id}/action(id=${sessionView.id})}">
         <input type="hidden" name="position" th:value="${current.position}">

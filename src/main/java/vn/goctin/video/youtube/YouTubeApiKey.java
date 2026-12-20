@@ -44,7 +44,7 @@ public final class YouTubeApiKey {
 
     @Autowired
     public YouTubeApiKey(Environment env) {
-        localEnabled = !env.acceptsProfiles(Profiles.of("demo"))
+        localEnabled = env.matchesProfiles("m4") && !env.matchesProfiles("demo")
                 && LOOPBACK.contains(env.getProperty("server.address", ""));
         environmentKey = !localEnabled || env.acceptsProfiles(Profiles.of("test"))
                 ? "" : env.getProperty("YOUTUBE_API_KEY", "").strip();

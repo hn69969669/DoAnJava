@@ -19,12 +19,15 @@
         "QA-01"
       ],
       "paths": [
-        "Others/tests/",
+        "src/test/java/",
+        "src/test/resources/",
+        "src/test/js/",
+        "Others/tests/python/",
         "docs/",
         "Others/kiem-thu/evidence/"
       ],
       "criteria": [
-        "Viết kiểm thử hồi quy độc lập cho giới hạn phiên đọc 5/10/20 và từ chối số ngoài tập.",
+        "Viết kiểm thử hồi quy độc lập cho phiên đọc 1–20 bài RSS (5/10/20 là nút chọn nhanh), thử 1, 5, 6, 10, 20 và từ chối 0, 21.",
         "Viết kiểm thử xung đột GUID/URL trên dữ liệu giả; giữ hai bài gốc và ghi nhận xung đột.",
         "Không sửa mã chạy thật trong thẻ này; nếu phát hiện lỗi, ghi ca tái hiện trong báo cáo và mở thẻ riêng sau review."
       ]
@@ -37,7 +40,10 @@
         "QA-02"
       ],
       "paths": [
-        "Others/tests/",
+        "src/test/java/",
+        "src/test/resources/",
+        "src/test/js/",
+        "Others/tests/python/",
         "docs/",
         "Others/kiem-thu/evidence/"
       ],
@@ -122,7 +128,10 @@
       "paths": [
         ".gitignore",
         ".env.example",
-        "Others/tests/",
+        "src/test/java/",
+        "src/test/resources/",
+        "src/test/js/",
+        "Others/tests/python/",
         "docs/THIET_KE_KY_THUAT.md",
         "docs/SAN_PHAM.md",
         "Others/kiem-thu/evidence/"

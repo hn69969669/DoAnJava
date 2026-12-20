@@ -202,7 +202,7 @@ public class YouTubeClient {
         } catch (IOException | IllegalArgumentException e) {
             throw fail(Kind.TEMPORARY, "Không nhận được phản hồi YouTube hợp lệ trong giới hạn thời gian và kích cỡ.");
         }
-        if (response.status() != 200) throw providerFailure(response);
+        if (response.status() != 200) throw providerFailure(response, credential.startsWith("Bearer "));
         try {
             return json.readTree(response.body());
         } catch (RuntimeException e) {
@@ -210,11 +210,18 @@ public class YouTubeClient {
         }
     }
 
-    private Failure providerFailure(Response response) {
+    private Failure providerFailure(Response response, boolean subscribed) {
         int code = response.status();
         Long after = retryAfter(response.retryAfter());
         if (code == 429 || (code == 403 && isQuota(response.body()))) {
             return new Failure(Kind.RATE_LIMITED, "YouTube đang giới hạn yêu cầu hoặc đã hết hạn mức.", after);
+        }
+        // A rejected playlist or unavailable video does not revoke the user's Google grant.
+        if (subscribed && (code == 400 || code == 403)) {
+            return new Failure(Kind.TEMPORARY, "Chưa đọc được video của kênh này.", after);
+        }
+        if (subscribed && code == 401) {
+            return new Failure(Kind.AUTH, "Quyền đọc YouTube đã hết hạn. Hãy kết nối lại Google.", after);
         }
         if (code == 400 || code == 401 || code == 403) {
             return fail(Kind.AUTH, "YouTube từ chối yêu cầu; kiểm tra khóa và quyền truy cập API.");

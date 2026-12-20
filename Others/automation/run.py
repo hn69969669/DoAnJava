@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 BACKLOG = ROOT / "Others/automation/backlog.json"
 STATE = ROOT / "Others/automation/completed.json"
 OUTPUT = ROOT / "Others/kiem-thu/logs"
-SAFE_PATHS = {"Others/tests/", "src/main/", "docs/", "Others/kiem-thu/evidence/"}
+TEST_PATHS = ("src/test/java/", "src/test/resources/", "src/test/js/", "Others/tests/python/")
+SAFE_PATHS = {*TEST_PATHS, "src/main/", "docs/", "Others/kiem-thu/evidence/"}
 
 
 def read_json(path):
@@ -141,7 +142,7 @@ def run(args, tasks, done):
                 paths = changed()
                 if git("rev-parse", "HEAD") != original_head or not git("branch", "--show-current").startswith("ai/"):
                     raise RuntimeError("Agent changed Git history or branch; no checkpoint created.")
-                if (evidence not in paths or not any(p.startswith("Others/tests/") for p in paths)
+                if (evidence not in paths or not any(p.startswith(TEST_PATHS) for p in paths)
                         or any(not any(p.startswith(prefix) for prefix in card["paths"]) for p in paths)):
                     raise RuntimeError("Changes do not match task scope/evidence; no checkpoint created.")
                 subprocess.run(["git", "diff", "--check"], cwd=ROOT, check=True)

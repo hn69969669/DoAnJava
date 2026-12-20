@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
-<article class="story" th:fragment="card(row, first)" th:with="item=${row.item}"
+<article class="story" th:fragment="card(row, first)" th:with="item=${row.item},pageNumber=${page.number},
+         readUrl=@{/items/{id}/read(id=${item.id},view=${view},page=${pageNumber},source=${selected},q=${q})}"
          th:classappend="${first and page.number == 0 and !isSaved} ? 'story--lead'"
          th:attr="data-item-id=${item.id},data-article-language=${item.language}">
-  <button class="cover" th:if="${item.coverUrl != null or (demo and first)}" data-read aria-label="Đọc bài">
+  <a th:href="${readUrl}" class="cover" th:if="${item.coverUrl != null or (demo and first)}" data-read aria-label="Đọc bài">
     <img th:src="${demo ? '/editorial-desk.webp' : item.coverUrl}" alt="" referrerpolicy="no-referrer"
          th:attr="loading=${first ? 'eager' : 'lazy'}">
-  </button>
+  </a>
   <div class="story__copy">
     <div class="story__meta">
       <span class="story__publisher" th:text="${item.publisher}"></span>
@@ -15,7 +16,7 @@
       <time th:if="${item.publishedAt != null}" th:attr="datetime=${item.publishedAt}"
             th:text="${dateFormat.format(item.publishedAt)}"></time>
     </div>
-    <h3><button class="headline" data-read th:lang="${item.language}" th:text="${item.title ?: 'Bài không có tiêu đề'}"></button></h3>
+    <h3><a th:href="${readUrl}" class="headline" data-read th:lang="${item.language}" th:text="${item.title ?: 'Bài không có tiêu đề'}"></a></h3>
     <p class="story__excerpt" th:lang="${item.language}" th:if="${item.excerpt != null}" th:text="${item.excerpt}"></p>
     <details class="provenance">
       <summary th:text="${isFeed ? 'Nguồn và lý do hiển thị' : 'Nguồn bài viết'}"></summary>
@@ -27,7 +28,7 @@
       <summary>Liên kết mô phỏng</summary><p th:text="${item.originalUrl}"></p>
     </details>
     <div class="actions story__actions">
-      <button class="button--small" data-read>Đọc tại đây</button>
+      <a th:href="${readUrl}" class="button button--small" data-read>Đọc tại đây</a>
       <form th:replace="~{fragments/article :: stateForm('read', ${row.state.read},
           ${row.state.read ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'})}"></form>
       <form th:replace="~{fragments/article :: stateForm('saved', ${row.state.saved},
@@ -42,10 +43,21 @@
   <input type="hidden" name="value" th:value="${!currentValue}">
   <input type="hidden" name="view" th:value="${view}">
   <input type="hidden" name="q" th:if="${hasQuery}" th:value="${q}">
-  <input type="hidden" name="page" th:value="${page.number}">
+  <input type="hidden" name="page" th:value="${pageNumber}">
   <input type="hidden" name="source" th:if="${selected != null}" th:value="${selected}">
   <button class="button--small button--ghost" th:classappend="${currentValue} ? 'is-set'"
           th:text="${label}"></button>
 </form>
+<div th:fragment="articleBody" class="article-body" th:attr="data-excerpt=${article.showExcerpt}">
+  <th:block th:each="block : ${article.blocks}" th:switch="${block.kind}">
+    <figure th:case="'image'">
+      <img th:src="${block.src}" th:alt="${block.text}" decoding="async" referrerpolicy="no-referrer">
+      <figcaption th:if="${!#strings.isEmpty(block.caption)}" th:text="${block.caption}"></figcaption>
+    </figure>
+    <video th:case="'hls'" controls preload="none" th:src="${block.src}">Xem video trong bài gốc.</video>
+    <h3 th:case="'heading'" th:text="${block.text}"></h3>
+    <p th:case="*" th:classappend="${block.kind == 'lead'} ? 'lead'" th:text="${block.text}"></p>
+  </th:block>
+</div>
 </body>
 </html>

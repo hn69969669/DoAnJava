@@ -66,12 +66,6 @@
         </dependency>
     </dependencies>
     <build>
-        <testSourceDirectory>${project.basedir}/Others/tests/java</testSourceDirectory>
-        <testResources>
-            <testResource>
-                <directory>${project.basedir}/Others/tests/resources</directory>
-            </testResource>
-        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

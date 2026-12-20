@@ -10,18 +10,20 @@
   <p th:if="${demo and keyNotice != null}" class="notice" role="status" th:text="${keyNotice}"></p>
   <div class="feed-head" th:if="${personal}"><h1>Video</h1>
     <form th:replace="~{fragments/video :: search}"></form>
-    <a th:unless="${library.empty}" href="#video-library">Đến thư viện đã đồng bộ</a>
-    <a href="#manage-channels">Kênh công khai</a>
+    <a th:if="${libraryEnabled and !library.empty}" href="#video-library">Đến thư viện đã đồng bộ</a>
+    <a th:if="${libraryEnabled}" href="#manage-channels">Kênh công khai</a>
   </div>
-  <div th:unless="${personal}" class="page-intro"><h1>Video</h1><p>Video mới từ các kênh YouTube bạn chọn.</p></div>
+  <div th:unless="${personal}" class="page-intro"><h1>Video</h1><p th:unless="${libraryEnabled}">Video từ các kênh bạn đã đăng ký trên YouTube.</p></div>
   <p class="muted" th:if="${youtubeFilterActive}">Đang lọc video theo tiêu đề và tên kênh.
     <a th:href="@{/filters}">Sửa bộ lọc</a></p>
+  <p th:if="${choiceNotice}" class="notice" role="status" th:text="${choiceNotice}"></p>
   <section th:replace="~{fragments/youtube-connection :: connection}"></section>
   <section th:replace="~{fragments/video :: discover}"></section>
-  <details class="link-tool" th:unless="${demo}"><summary>Mở liên kết YouTube</summary>
+  <details class="link-tool" th:if="${libraryEnabled and !demo}"><summary>Mở liên kết YouTube</summary>
     <form th:replace="~{fragments/video :: quick}"></form>
   </details>
   <p th:if="${notice}" class="notice" role="status" th:text="${notice}"></p>
+  <th:block th:if="${libraryEnabled}">
   <details id="manage-channels" class="manual-channels" th:remove="${demo ? 'tag' : 'none'}"
            th:attr="open=${manualPage or keyNotice != null or notice != null or (!personal and !channels.empty) ? 'open' : null}">
     <summary th:unless="${demo}">Kênh YouTube công khai · tùy chọn, dùng API key và Channel ID</summary>
@@ -104,7 +106,7 @@
     </aside>
     <section th:unless="${personal and library.empty and hiddenVideos == 0}" class="video-library" aria-labelledby="video-library">
       <div class="section-label"><h2 id="video-library" tabindex="-1">Video đã đồng bộ</h2>
-        <span class="muted" th:unless="${library.empty}" th:text="${library.totalElements + ' video'}"></span>
+        <span class="muted" th:if="${libraryEnabled and !library.empty}" th:text="${library.totalElements + ' video'}"></span>
       </div>
       <div class="empty" th:if="${library.empty and hiddenVideos == 0}"><h3>Chưa có video khả dụng</h3></div>
       <div th:if="${hiddenVideos > 0}" th:class="${library.empty ? 'empty' : 'muted'}">
@@ -125,5 +127,6 @@
     </section>
   </div>
   </details>
+  </th:block>
 </main>
 </body></html>
