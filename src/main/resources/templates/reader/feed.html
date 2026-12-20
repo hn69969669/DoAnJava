@@ -17,22 +17,27 @@
     <button id="open-setup" type="button" class="button--light button--small" hidden
             aria-expanded="false" aria-controls="home-setup">Thiết lập</button>
     <button id="open-interest" type="button" class="button--ghost button--small" hidden
-            th:if="${!hasSavedFilter and !hasQuery and selected == null and page.number == 0}"
+            th:if="${!hasSavedFilter and !hasQuery and selected == null and feedPageNumber == 0}"
             aria-controls="interest-setup">Gợi ý theo sở thích</button>
     <form th:replace="~{fragments/video :: search}"></form>
-    <form th:unless="${followedSources.empty}" method="post" th:action="@{/sources/refresh-home}">
+    <form th:if="${showFeedArticles and !followedSources.empty}" method="post" th:action="@{/sources/refresh-home}">
       <input type="hidden" name="source" th:if="${selected != null}" th:value="${selected}">
       <input type="hidden" name="q" th:if="${hasQuery}" th:value="${q}">
+      <input type="hidden" name="layout" th:if="${layoutQuery != null}" th:value="${layoutQuery}">
       <button type="submit" class="button--light" th:disabled="${rssProgress.running}">Cập nhật RSS ngay</button>
     </form>
-    <div class="modes" role="group" aria-label="Chế độ bản tin">
-      <button data-mode="both" aria-pressed="true">Kết hợp</button>
-      <button data-mode="read" aria-pressed="false">Chỉ đọc</button>
-      <button data-mode="watch" aria-pressed="false">Chỉ xem</button>
-    </div>
+    <form id="feed-layout-form" class="modes" role="group" aria-label="Chế độ bản tin" method="get"
+          th:action="@{/}" th:attr="data-layout-requested=${layoutRequested},data-current-layout=${feedLayout}">
+      <input type="hidden" name="source" th:if="${selected != null}" th:value="${selected}">
+      <input type="hidden" name="q" th:if="${hasQuery}" th:value="${q}">
+      <input type="hidden" name="page" th:if="${feedPageNumber > 0}" th:value="${feedPageNumber}">
+      <button type="submit" name="layout" value="both" data-mode="both" th:attr="aria-pressed=${feedLayout == 'both'}">Kết hợp</button>
+      <button type="submit" name="layout" value="read" data-mode="read" th:attr="aria-pressed=${feedLayout == 'read'}">Chỉ đọc</button>
+      <button type="submit" name="layout" value="watch" data-mode="watch" th:attr="aria-pressed=${feedLayout == 'watch'}">Chỉ xem</button>
+    </form>
   </section>
   <section id="home-setup" class="panel stack" th:if="${isFeed}" hidden aria-labelledby="setup-title"
-           th:attr="data-first=${!hasQuery and selected == null and page.number == 0}">
+           th:attr="data-first=${!hasQuery and selected == null and feedPageNumber == 0}">
     <div class="section-label">
       <h2 id="setup-title" tabindex="-1">Bắt đầu với Góc Tin</h2>
       <button class="button--ghost button--small" id="close-setup" type="button">Đã hiểu</button>
@@ -54,7 +59,7 @@
     </div>
   </section>
   <section id="interest-setup" class="panel stack" th:attr="data-examples=${topicExamples}"
-           th:if="${isFeed and !hasSavedFilter and !hasQuery and selected == null and page.number == 0}"
+           th:if="${isFeed and !hasSavedFilter and !hasQuery and selected == null and feedPageNumber == 0}"
            aria-labelledby="interest-heading">
     <div class="section-label">
       <h2 id="interest-heading" tabindex="-1">Bạn thích đọc và xem gì nhất?</h2>
@@ -83,10 +88,10 @@
     </div>
   </section>
   <noscript th:if="${isFeed and !hasSavedFilter}"><p><a th:href="@{/filters}">Chọn từ khóa và nguồn muốn lọc</a></p></noscript>
-  <p th:if="${isFeed and (rssProgress.running or (notice == null and !rssProgress.message.isEmpty()))}"
+  <p th:if="${isFeed and showFeedArticles and (rssProgress.running or (notice == null and !rssProgress.message.isEmpty()))}"
      class="notice" role="status" th:attr="data-sync-running=${rssProgress.running},data-sync-url=@{/sources/progress}"
      th:text="${rssProgress.message}"></p>
-  <noscript th:if="${isFeed and rssProgress.running}"><a th:href="@{/sources}">Xem tiến độ cập nhật RSS</a></noscript>
+  <noscript th:if="${isFeed and showFeedArticles and rssProgress.running}"><a th:href="@{/sources}">Xem tiến độ cập nhật RSS</a></noscript>
   <div class="page-intro" th:if="${isSaved}">
     <h1 th:text="${heading}">Đọc sau</h1>
     <p>Các bài bạn đã lưu để quay lại đọc.</p>
@@ -103,8 +108,8 @@
     </form>
   </section>
 
-  <div class="reader-layout" th:classappend="${!isFeed} ? 'reader-layout--single'">
-    <section class="video-stream" th:if="${isFeed}">
+  <div class="reader-layout" th:attr="data-layout=${isFeed ? feedLayout : null}" th:classappend="${!isFeed} ? 'reader-layout--single'">
+    <section class="video-stream" th:if="${isFeed and showFeedVideos}">
       <p th:if="${youtubeFilterActive}" class="muted">Đang lọc video theo tiêu đề và tên kênh. <a th:href="@{/filters}">Sửa bộ lọc</a></p>
       <section th:replace="~{fragments/video :: discover}"></section>
       <div class="section-label" th:unless="${personal and videos.empty}"><h2>Video mới</h2><a th:href="@{/videos}">Mở Video</a></div>
@@ -127,14 +132,15 @@
       </div>
       <section class="quick-sources" th:unless="${followedSources.empty}">
         <h2>Nguồn của bạn</h2>
-        <a th:each="target : ${followedSources}" th:href="@{/(source=${target.id},q=${q})}" th:text="${target.publisher}"></a>
-        <a th:href="@{/}">Tất cả nguồn</a>
+        <a th:each="target : ${followedSources}" th:href="@{/(source=${target.id},q=${q},layout=${layoutQuery})}" th:text="${target.publisher}"></a>
+        <a th:href="@{/(layout=${layoutQuery})}">Tất cả nguồn</a>
       </section>
       <a class="button button--light more-video" th:if="${videos.size() > 3}" th:href="@{/videos}">Xem tất cả video</a>
     </section>
-    <div class="reader-sidebar" th:if="${isFeed}">
+    <div class="reader-sidebar" th:if="${isFeed and showFeedArticles}">
       <form class="source-choice" th:action="@{/}" method="get">
         <input type="hidden" name="q" th:if="${hasQuery}" th:value="${q}">
+        <input type="hidden" name="layout" th:if="${layoutQuery != null}" th:value="${layoutQuery}">
         <select id="source" aria-label="Lọc nguồn báo" name="source">
           <option value="">Tất cả nguồn báo</option>
           <option th:each="target : ${followedSources}" th:value="${target.id}" th:selected="${target.id == selected}"
@@ -146,7 +152,7 @@
       <a th:href="@{/sessions(source=${selected})}">Bắt đầu phiên đọc</a>
     </div>
 
-    <section class="reader-stories" aria-label="Danh sách bài">
+    <section class="reader-stories" th:if="${!isFeed or showFeedArticles}" aria-label="Danh sách bài">
       <div class="welcome" th:if="${isFeed and followedSources.empty}">
         <img th:src="@{/editorial-desk.webp}" alt="">
         <div><h2 th:text="${demo ? 'Thử đọc bản tin mẫu' : 'Bắt đầu đọc tin thật'}">Bắt đầu đọc tin thật</h2>
@@ -181,9 +187,9 @@
         </th:block>
       </div>
       <nav class="pager" th:if="${page.hasPrevious() or page.hasNext()}" aria-label="Phân trang">
-        <a th:if="${page.hasPrevious()}" th:href="@{${listPath}(page=${page.number - 1},source=${selected},q=${q})}">← Trước</a>
+        <a th:if="${page.hasPrevious()}" th:href="@{${listPath}(page=${page.number - 1},source=${selected},q=${q},layout=${layoutQuery})}">← Trước</a>
         <span th:text="${'Trang ' + (page.number + 1)}"></span>
-        <a th:if="${page.hasNext()}" th:href="@{${listPath}(page=${page.number + 1},source=${selected},q=${q})}">Sau →</a>
+        <a th:if="${page.hasNext()}" th:href="@{${listPath}(page=${page.number + 1},source=${selected},q=${q},layout=${layoutQuery})}">Sau →</a>
       </nav>
     </section>
   </div>

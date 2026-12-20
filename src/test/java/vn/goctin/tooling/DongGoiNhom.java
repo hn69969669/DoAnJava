@@ -26,6 +26,7 @@ public class DongGoiNhom {
     static final String DEMO = "CHAY_DEMO_DOC_LAP.cmd";
     static final String DEMO_SOURCE = "docs/ban-giao/" + DEMO;
     static final String CLASSES = "BOOT-INF/classes/";
+    private static final String CHANGE_TEMPLATE = ".github/ISSUE_TEMPLATE/change.md";
     static final int MAX_FILE = 128 * 1024 * 1024;
     static final long MAX_TOTAL = 2L * MAX_FILE;
     static final int MAX_ENTRIES = 4096;
@@ -39,6 +40,10 @@ public class DongGoiNhom {
             "tools/browser-checks", Set.of(".md", ".py"),
             "tools/bench", Set.of(".java", ".md"),
             "tools/browser-qa/src/test", Set.of(".java", ".sql"));
+    // CI metadata and independent tool modules are not inputs required to build the application.
+    // If present, tool files still participate in the source/stage equality check.
+    private static final Set<String> OPTIONAL_BUILD_TREES = Set.of(".github", "tools/browser-checks",
+            "tools/bench", "tools/browser-qa/src/test");
     static final Set<String> REQUIRED = Set.of("pom.xml", "mvnw", "mvnw.cmd", ".mvn/wrapper/maven-wrapper.properties",
             "src/main/java/vn/goctin/GocTinApplication.java", "src/test/resources/application-test.yml",
             "README.md", "CHAY_HO_SO.cmd", DEMO_SOURCE, GUIDE, HELPER);
@@ -55,7 +60,7 @@ public class DongGoiNhom {
             "docs/hoc-tap/Huong-dan-hoc-Java-qua-Goc-Tin.pdf", HELPER, GUIDE, DEMO_SOURCE,
             "docs/ban-giao/HUONG_DAN_DEMO.md", "docs/ban-giao/KICH_BAN_BAO_VE.md", "docs/ban-giao/PHIEU_DIEN_TAP.md",
             "tools/release/README.md", "tools/README.md", "tools/browser-qa/pom.xml", "tools/browser-qa/README.md", "docs/README.md", "docs/maintenance/CHECKLIST.md",
-            "docs/lich-su/nhat-ky-2026-12.md", ".github/ISSUE_TEMPLATE/change.md",
+            "docs/lich-su/nhat-ky-2026-12.md",
             "Others/ban-giao-huong-dan/PHIEU_NGHIEM_THU_YOUTUBE.md");
     static final Map<String, String> ALIASES = Map.of(GUIDE, GETTING_STARTED, HELPER, VERIFY_TOOL,
             "CHAY_HO_SO.cmd", "CHAY_HO_SO.cmd", DEMO_SOURCE, DEMO);
@@ -120,7 +125,11 @@ public class DongGoiNhom {
 
     static BasicFileAttributes normal(Path path) throws IOException {
         var attributes = Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-        if (attributes.isSymbolicLink() || attributes.isOther() || !path.equals(path.toRealPath()))
+        // A lexical path can contain a legitimate DOS 8.3 alias (e.g. the CI user's Temp
+        // directory). Compare two canonical paths to isolate traversal through a link or junction
+        // from ordinary name normalization. NOFOLLOW also covers links in parent components.
+        if (attributes.isSymbolicLink() || attributes.isOther()
+                || !path.toRealPath(LinkOption.NOFOLLOW_LINKS).equals(path.toRealPath()))
             throw new IOException("Từ chối liên kết hoặc junction trong đầu vào.");
         return attributes;
     }
@@ -159,7 +168,7 @@ public class DongGoiNhom {
     }
 
     static boolean buildAllowed(String name) {
-        if (BUILD_ROOT.contains(name)) return true;
+        if (BUILD_ROOT.contains(name) || name.equals(CHANGE_TEMPLATE)) return true;
         int last = name.lastIndexOf('.');
         return last >= 0 && TREES.entrySet().stream()
                 .anyMatch(tree -> name.startsWith(tree.getKey() + "/") && tree.getValue().contains(name.substring(last)));
@@ -170,9 +179,12 @@ public class DongGoiNhom {
         for (String folder : TREES.keySet()) {
             if (!ci && folder.equals(".github")) continue;
             Path directory = root.resolve(folder);
-            if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)
-                    && (folder.equals(".github") || folder.startsWith("Others/"))) continue;
-            require(normal(directory).isDirectory(), "Thiếu thư mục build: " + folder);
+            try {
+                require(normal(directory).isDirectory(), "Thiếu thư mục build: " + folder);
+            } catch (NoSuchFileException missing) {
+                if (OPTIONAL_BUILD_TREES.contains(folder)) continue;
+                throw missing;
+            }
             Files.walkFileTree(directory, new SimpleFileVisitor<>() {
                 @Override public FileVisitResult preVisitDirectory(Path path, BasicFileAttributes attrs) throws IOException {
                     normal(path);
@@ -316,7 +328,10 @@ public class DongGoiNhom {
 
     private static final String OLD_TOOL = "Others/cong-cu/dong_goi_nhom.py";
     private static final String OLD_GUIDE = "Others/ban-giao-huong-dan/BAN_GIAO_NHOM_MAY_MOI.md";
-    private static final Set<String> OLD_SUPPORT = Set.of(OLD_TOOL, OLD_GUIDE,
+    // Legacy archives are recognized by their former companion script in checkBundle;
+    // none of these paths may enter a package produced with the current layout.
+    private static final String OLD_AUTOMATION = "Others/automation/";
+    private static final Set<String> OLD_SUPPORT = Set.of(OLD_TOOL, OLD_GUIDE, "PROMPT_TU_DONG.txt",
             "Others/tests/python/test_dong_goi_nhom.py", "Others/tests/python/test_youtube_oauth_local.py",
             "Others/cong-cu/doi_chieu_ung_vien.py",
             "Others/cong-cu/kiem_tra_youtube.py");
@@ -327,7 +342,7 @@ public class DongGoiNhom {
             Map.entry("docs/ban-giao/kiem_tra_youtube.py", "Others/cong-cu/kiem_tra_youtube.py"),
             Map.entry("docs/ban-giao/PHIEU_NGHIEM_THU_YOUTUBE.md", "Others/ban-giao-huong-dan/PHIEU_NGHIEM_THU_YOUTUBE.md"),
             Map.entry("docs/ban-giao/test_dong_goi_nhom.py", "Others/tests/python/test_dong_goi_nhom.py"),
-            Map.entry("automation/", "Others/automation/"),
+            Map.entry("automation/", OLD_AUTOMATION),
             Map.entry("docs/evidence/", "Others/kiem-thu/evidence/"),
             Map.entry("docs/MA_TRAN_KIEM_THU.md", "Others/tai-lieu/MA_TRAN_KIEM_THU.md"),
             Map.entry("docs/NGHIEM_THU_M5.md", "Others/tai-lieu/NGHIEM_THU_M5.md"),
@@ -353,6 +368,7 @@ public class DongGoiNhom {
             }
         }
         return buildAllowed(name) || SUPPORT.contains(name) || legacy && (OLD_SUPPORT.contains(name)
+                || name.startsWith(OLD_AUTOMATION) && (name.endsWith(".py") || name.endsWith(".json"))
                 || name.startsWith("Others/tests/java/") && name.endsWith(".java")
                 || name.startsWith("Others/tests/resources/") && (name.endsWith(".yml") || name.endsWith(".MockMaker")));
     }

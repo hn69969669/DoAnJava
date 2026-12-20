@@ -23,7 +23,7 @@ class Control {
   replaceChildren() { this.children = []; }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return this.attributes[key]; }
-  addEventListener() {}
+  addEventListener(name, listener) { this['on' + name] = listener; }
   dispatchEvent(event) { this['on' + event.type]?.(); }
   querySelectorAll() { return this.children; }
   get options() { return this.children; }
@@ -32,7 +32,8 @@ class Control {
 }
 
 function page(view, {appMode = 'normal', libraryStorage = 'goctin.', map = new Map(), blocked = false,
-  hash = '', include = '', exclude = '', invalid = false, saved = false} = {}) {
+  hash = '', include = '', exclude = '', invalid = false, saved = false,
+  layout = null, requested = false, sessionMap = new Map(), url = 'http://localhost:8080/'} = {}) {
   const nodes = {};
   for (const key of ['.site-header', '#viewer', '#viewer-content', '.viewer-bar button', '#type-settings']) {
     nodes[key] = new Control();
@@ -61,6 +62,12 @@ function page(view, {appMode = 'normal', libraryStorage = 'goctin.', map = new M
     nodes['.filter-form'].dataset = {unsavedDraft: String(invalid), draftUrl: '/filters'};
     if (saved) nodes['#filter-saved'] = new Control();
   }
+  if (layout) {
+    const form = nodes['#feed-layout-form'] = new Control();
+    form.dataset = {currentLayout: layout, layoutRequested: String(requested)};
+    const button = nodes['active-layout-button'] = new Control();
+    form.querySelector = () => button;
+  }
   nodes.radios = [true, false, false].map(checked => ({checked, defaultChecked: checked}));
   const document = {
     querySelector: key => nodes[key],
@@ -73,9 +80,16 @@ function page(view, {appMode = 'normal', libraryStorage = 'goctin.', map = new M
     setItem(key, value) { if (blocked) throw Error('blocked'); map.set(key, value); }
   };
   const window = {addEventListener() {}};
-  const location = {hash, origin: 'http://localhost:8080', replace(href) { nodes.redirect = href; }};
+  const location = new URL(url);
+  if (hash) location.hash = hash;
+  location.replace = href => { nodes.redirect = href; };
+  const sessionStorage = {
+    getItem(key) { return sessionMap.get(key) ?? null; },
+    setItem(key, value) { sessionMap.set(key, value); },
+    removeItem(key) { sessionMap.delete(key); }
+  };
   class Event { constructor(type) { this.type = type; } }
-  vm.runInNewContext(script, {document, localStorage, location, window, URL, Event});
+  vm.runInNewContext(script, {document, localStorage, sessionStorage, location, window, URL, URLSearchParams, Event});
   return nodes;
 }
 
@@ -139,4 +153,25 @@ test('skip and successful save suppress future prompts per library and mode; reo
   const blocked = page('home', {blocked: true});
   blocked['#interest-skip'].onclick();
   assert.equal(blocked['#interest-setup'].hidden, true);
+});
+
+
+test('legacy browser layout restores through a same-origin GET but never overrides a search', () => {
+  const map = new Map([['goctin.mode', 'read']]);
+  const legacy = page('home', {map, layout: 'both', url: 'http://localhost:8080/?source=12#list'});
+  assert.equal(legacy.redirect, 'http://localhost:8080/?source=12&layout=read#list');
+  assert.equal(page('home', {map, layout: 'both', url: 'http://localhost:8080/?q=Java'}).redirect, undefined);
+  assert.equal(page('home', {map, layout: 'watch', requested: true, url: 'http://localhost:8080/?layout=watch'}).redirect, undefined);
+});
+
+test('native layout submission only stores a browser preference and restores keyboard focus after rendering', () => {
+  const map = new Map();
+  const sessionMap = new Map();
+  const before = page('home', {map, sessionMap, layout: 'both'});
+  before['#feed-layout-form'].onsubmit({submitter: {value: 'watch'}});
+  assert.equal(map.get('goctin.mode'), 'watch');
+  assert.equal(before.redirect, undefined, 'native submission must not be intercepted');
+  const after = page('home', {map, sessionMap, layout: 'watch', requested: true, url: 'http://localhost:8080/?layout=watch'});
+  assert.equal(after['active-layout-button'].focused, true);
+  assert.equal(sessionMap.size, 0);
 });

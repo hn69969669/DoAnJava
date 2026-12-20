@@ -14,9 +14,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import vn.goctin.source.ArticlePage;
+import java.util.List;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "spring.datasource.url=jdbc:h2:mem:reader-languages;DB_CLOSE_DELAY=-1",
@@ -26,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ArticleLanguageReaderTest {
     @Value("${local.server.port}") int port;
     @Autowired ContentRepository content;
+    @MockitoSpyBean ArticlePage pages;
     private final HttpClient browser = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
 
     @Test void historyCanOpenEnglishRssTextWithoutScrapingThePublisher() throws Exception {
@@ -66,6 +72,43 @@ class ArticleLanguageReaderTest {
         assertThat(actual.path("originalUrl").asString()).isEqualTo("https://example.org/english-rss-item");
         assertThat(get("/items/" + id + "/body").body()).isEqualTo("[]");
         assertThat(get("/items/9223372036854775807/reader-text").statusCode()).isEqualTo(404);
+
+        var fragment = get("/items/" + id + "/reader-fragment");
+        assertThat(fragment.statusCode()).isEqualTo(200);
+        assertThat(fragment.headers().firstValue("Content-Type")).hasValueSatisfying(type -> assertThat(type).startsWith("text/html"));
+        var reader = Jsoup.parse(fragment.body()).selectFirst("[data-reader-id]");
+        assertThat(reader).isNotNull();
+        assertThat(reader.attr("data-reader-id")).isEqualTo(Long.toString(id));
+        assertThat(reader.attr("data-article-language")).isEqualTo("en");
+        assertThat(reader.select("[data-reader-title]").eachText()).containsExactly("Read the original");
+        assertThat(reader.select("[data-reader-excerpt]").eachText()).containsExactly("News feed excerpt");
+        assertThat(reader.select("[data-reader-original]").eachAttr("href")).containsExactly(article.getOriginalUrl());
+        assertThat(reader.select(".article-body").first().children()).isEmpty();
+        assertThat(get("/items/9223372036854775807/reader-fragment").statusCode()).isEqualTo(404);
+        verify(pages, never()).load(anyString());
+    }
+
+    @Test void vietnameseFragmentCarriesOneCurrentEscapedSnapshotAndReadsThePublisherOnce() throws Exception {
+        var now = Instant.now();
+        var url = "https://vnexpress.net/article-fragment-fixture.html";
+        var article = new ContentItem("vietnamese-fragment-fixture", "Báo mẫu", url, now, "vi");
+        article.enrich("Tiêu đề <mẫu>", "Tóm tắt mới", null, now, now);
+        long id = content.save(article).getId();
+        doReturn(List.of(new ArticlePage.Block("lead", "Tóm tắt mới", null, null),
+            new ArticlePage.Block("p", "Nội dung <mẫu> và chữ.", null, null))).when(pages).load(url);
+
+        var response = get("/items/" + id + "/reader-fragment");
+        assertThat(response.statusCode()).isEqualTo(200);
+        var reader = Jsoup.parse(response.body()).selectFirst("[data-reader-id]");
+        assertThat(reader).isNotNull();
+        assertThat(reader.attr("data-article-language")).isEqualTo("vi");
+        assertThat(reader.selectFirst("[data-reader-title]").text()).isEqualTo("Tiêu đề <mẫu>");
+        assertThat(reader.selectFirst("[data-reader-publisher]").text()).isEqualTo("Báo mẫu");
+        assertThat(reader.selectFirst("[data-reader-excerpt]").text()).isEqualTo("Tóm tắt mới");
+        assertThat(reader.selectFirst(".article-body").attr("data-excerpt")).isEqualTo("false");
+        assertThat(reader.select(".article-body p").eachText()).containsExactly("Tóm tắt mới", "Nội dung <mẫu> và chữ.");
+        assertThat(reader.select("mẫu, form")).isEmpty();
+        verify(pages, times(1)).load(url);
     }
 
     private HttpResponse<String> get(String path) throws Exception {

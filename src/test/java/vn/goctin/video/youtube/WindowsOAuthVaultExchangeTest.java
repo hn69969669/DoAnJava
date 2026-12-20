@@ -3,6 +3,7 @@ package vn.goctin.video.youtube;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
@@ -10,8 +11,10 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WindowsOAuthVaultExchangeTest {
+    private static final String OUTPUT_FLUSHED = "fixture-partial-output-flushed";
     @Test
     void timeoutStopsProcessThatNeverAnswers() throws Exception {
         Process worker = worker("hang");
@@ -30,7 +33,14 @@ class WindowsOAuthVaultExchangeTest {
         try {
             assertThrows(IOException.class,
                     () -> WindowsOAuthVault.exchange(worker, new byte[]{1}, Duration.ofSeconds(15)));
-            assertEquals(7, worker.onExit().get(5, TimeUnit.SECONDS).exitValue());
+            int exit = worker.onExit().get(5, TimeUnit.SECONDS).exitValue();
+            String diagnostics;
+            try (var stderr = worker.getErrorStream()) {
+                diagnostics = new String(stderr.readAllBytes(), StandardCharsets.UTF_8).strip();
+            }
+            assertEquals(7, exit, () -> "Fixture did not reach its intended exit: " + diagnostics);
+            assertTrue(diagnostics.lines().anyMatch(OUTPUT_FLUSHED::equals),
+                    "Fixture exited without confirming that it flushed partial bytes");
         } finally {
             worker.destroyForcibly();
         }
@@ -41,8 +51,10 @@ class WindowsOAuthVaultExchangeTest {
                 ? "java.exe" : "java";
         Path java = Path.of(System.getProperty("java.home"), "bin", executable);
         Path classpath = Path.of(PipeFixture.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        return new ProcessBuilder(java.toString(), "-cp", classpath.toString(),
-                PipeFixture.class.getName(), mode).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        // Windows may convert Java launcher arguments through the native code page.
+        // Give it an ASCII classpath and let ProcessBuilder set the Unicode directory directly.
+        return new ProcessBuilder(java.toString(), "-cp", ".", PipeFixture.class.getName(), mode)
+                .directory(classpath.toFile()).start();
     }
 
     public static final class PipeFixture {
@@ -55,6 +67,8 @@ class WindowsOAuthVaultExchangeTest {
             System.in.readAllBytes();
             System.out.write(new byte[]{1, 2, 3});
             System.out.flush();
+            System.err.println(OUTPUT_FLUSHED);
+            System.err.flush();
             System.exit(7);
         }
     }

@@ -10,7 +10,7 @@
 <header th:replace="~{fragments/site-shell :: nav(${inSession ? 'session' : view})}"></header>
 <main class="shell reading-page stack">
   <p th:replace="~{fragments/site-shell :: demoNotice}"></p>
-  <a class="text-link" th:href="${inSession} ? @{/sessions} : @{${listPath}(page=${pageNumber},source=${selected},q=${q})}"
+  <a class="text-link" th:href="${inSession} ? @{/sessions} : @{${listPath}(page=${pageNumber},source=${selected},q=${q},layout=${layoutQuery})}"
      th:text="${'← ' + heading}"></a>
   <article class="stack">
     <p class="story__publisher" th:text="${item.publisher}"></p>

@@ -21,6 +21,9 @@ class PackagingToolTest {
     final String app = "vn/goctin/GocTinApplication.class";
 
     @BeforeEach void setUp() throws IOException {
+        // The CI host can place its own trusted Temp root behind a volume alias.
+        // Real fixtures live below its physical path, while test-created links remain untrusted.
+        home = home.toRealPath();
         source = Files.createDirectory(home.resolve("Góc Tin nguồn"));
         stage = Files.createDirectory(home.resolve("Góc Tin build"));
         out = home.resolve("Góc Tin bàn giao");
@@ -34,6 +37,7 @@ class PackagingToolTest {
         for (String name : Set.of("README.md", DongGoiNhom.GUIDE, "CHAY_HO_SO.cmd", DongGoiNhom.DEMO_SOURCE))
             write(source, name, name);
         write(source, ".github/workflows/java-ci.yml", "name: fixture");
+        write(source, ".github/ISSUE_TEMPLATE/change.md", "change plan");
         write(source, ".env.example", "SERVER_PORT=8080\nYOUTUBE_API_KEY=\n");
         write(source, "client_secret_unsafe.json", "skip");
         write(source, "target/demo/data/local.mv.db", "skip");
@@ -90,11 +94,88 @@ class PackagingToolTest {
             assertNotNull(zip.getEntry(DongGoiNhom.JAR));
             assertNotNull(zip.getEntry(DongGoiNhom.VERIFY_TOOL));
             assertNotNull(zip.getEntry("source/.github/workflows/java-ci.yml"));
+            assertNotNull(zip.getEntry("source/.github/ISSUE_TEMPLATE/change.md"));
             assertNotNull(zip.getEntry(DongGoiNhom.GETTING_STARTED));
             assertTrue(zip.stream().noneMatch(e -> e.getName().matches(".*(khong_chia_se|local\\.mv\\.db|client_secret|MO_GOC_TIN_CA_NHAN).*")));
         }
         rejects("đã tồn tại");
         assertArrayEquals(bytes, Files.readAllBytes(DongGoiNhom.makeBundle(source, stage, home.resolve("second"))));
+    }
+
+    @Test void optionalModernToolsMayBeOmittedButMustMatchWhenPresent() throws IOException {
+        // The default fixture has the application and Maven files, but no optional tool subtrees.
+        assertFalse(Files.exists(source.resolve("tools")));
+        assertTrue(Files.isRegularFile(pack()));
+        String file = "tools/browser-checks/check_fixture.py";
+        write(source, file, "pass");
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                () -> DongGoiNhom.makeBundle(source, stage, home.resolve("missing-tool")))
+                .getMessage().contains("Danh sách tệp build"));
+        write(stage, file, "different");
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                () -> DongGoiNhom.makeBundle(source, stage, home.resolve("mismatched-tool")))
+                .getMessage().contains("Nguồn đã đổi"));
+        write(stage, file, "pass");
+        for (String extra : List.of("tools/bench/Runner.java", "tools/browser-qa/src/test/resources/demo.sql")) {
+            write(source, extra, "fixture");
+            write(stage, extra, "fixture");
+        }
+        Path current = DongGoiNhom.makeBundle(source, stage, home.resolve("matching-tools"));
+        try (var zip = new ZipFile(current.toFile())) {
+            assertNotNull(zip.getEntry("source/" + file));
+            assertNotNull(zip.getEntry("source/tools/bench/Runner.java"));
+            assertNotNull(zip.getEntry("source/tools/browser-qa/src/test/resources/demo.sql"));
+        }
+    }
+
+    @Test void missingRequiredTreeRemainsAnError() throws IOException {
+        Files.move(stage.resolve("src/test"), stage.resolve("tests-moved"));
+        var failure = assertThrows(NoSuchFileException.class, this::pack);
+        assertTrue(failure.getFile().endsWith(Path.of("src/test").toString()));
+        noRelease();
+    }
+
+    @Test void rejectsFilesystemLinksAndDescendantsButAcceptsRealDirectory() throws Exception {
+        Path real = Files.createDirectory(home.resolve("Tệp nguồn thật"));
+        Path link = home.resolve("Thư mục liên kết");
+        write(real, "fixture.txt", "harmless");
+        assertTrue(DongGoiNhom.normal(real).isDirectory());
+        assertTrue(DongGoiNhom.normal(real.resolve("fixture.txt")).isRegularFile());
+        try {
+            if (System.getProperty("os.name").startsWith("Windows")) {
+                // Junction creation does not require the developer-mode privilege for symlinks.
+                Process command = new ProcessBuilder("cmd.exe", "/d", "/c", "mklink", "/J",
+                        link.toString(), real.toString()).redirectErrorStream(true).start();
+                boolean finished = command.waitFor(15, java.util.concurrent.TimeUnit.SECONDS);
+                if (!finished) command.destroyForcibly();
+                assertTrue(finished, "mklink junction timed out");
+                assertEquals(0, command.exitValue(), "mklink junction failed");
+            } else {
+                Files.createSymbolicLink(link, real);
+            }
+            assertThrows(IOException.class, () -> DongGoiNhom.normal(link));
+            assertThrows(IOException.class, () -> DongGoiNhom.normal(link.resolve("fixture.txt")));
+        } finally {
+            Files.deleteIfExists(link);
+        }
+        assertTrue(Files.exists(real.resolve("fixture.txt")));
+    }
+
+    @Test void modernArchiveDoesNotAcceptRetiredAutomationPaths() throws IOException {
+        Path original = pack();
+        String oldPath = "source/Others/automation/verify.py";
+        Path added = home.resolve("modern-with-legacy-extra.zip");
+        try (var input = new ZipFile(original.toFile());
+             var output = new ZipOutputStream(Files.newOutputStream(added))) {
+            for (var entry : Collections.list(input.entries())) {
+                try (InputStream content = input.getInputStream(entry)) {
+                    zip(output, entry.getName(), content.readAllBytes());
+                }
+            }
+            zip(output, oldPath, "pass".getBytes(StandardCharsets.UTF_8));
+        }
+        var failure = assertThrows(IllegalArgumentException.class, () -> DongGoiNhom.checkBundle(added, null));
+        assertTrue(failure.getMessage().endsWith(oldPath), failure.getMessage());
     }
 
     @Test void rejectsSourceContentAndFileSetDrift() throws IOException {
@@ -230,6 +311,8 @@ class PackagingToolTest {
             var required = new TreeSet<>(DongGoiNhom.REQUIRED);
             required.removeAll(Set.of(DongGoiNhom.HELPER, DongGoiNhom.GUIDE, "src/test/resources/application-test.yml"));
             required.add(oldest ? "automation/verify.py" : "Others/automation/verify.py");
+            required.add(oldest ? "automation/backlog.json" : "Others/automation/backlog.json");
+            required.add("PROMPT_TU_DONG.txt");
             if (!oldest) required.add("Others/tests/resources/application-test.yml");
             var aliases = DongGoiNhom.aliases(true, oldest);
             required.addAll(aliases.keySet());

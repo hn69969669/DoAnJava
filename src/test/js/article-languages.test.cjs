@@ -156,20 +156,24 @@ test('Vietnamese article speaks only after the user clicks and uses a Vietnamese
 
 
 const integration = readFileSync(join(__dirname, '../../main/resources/static/site-interactions.js'), 'utf8');
-function integratedReader(articleLanguage) {
+function integratedReader(articleLanguage, {metadataLanguage = 'en', statuses = [200], session = false,
+    demo = false, fetcher, responseId = '41'} = {}) {
   const handlers = {};
   const calls = [];
   const mounts = [];
   const saved = [];
+  const requests = [];
+  const viewerEvents = {};
   const nodes = {};
   const shell = new Node('header');
-  shell.dataset = {libraryStorage: 'goctin.', appMode: 'normal'};
+  shell.dataset = {libraryStorage: 'goctin.', appMode: demo ? 'demo' : 'normal'};
   const reader = new Node('dialog');
   const readerBody = new Node('div');
   Object.assign(reader, {
     dataset: {articleBase: '/items'}, open: false,
     showModal() { this.open = true; }, dispatchEvent() {},
-    addEventListener() {}
+    close() { this.open = false; viewerEvents.close?.(); },
+    addEventListener(name, handler) { viewerEvents[name] = handler; }
   });
   readerBody.contains = child => readerBody.children.includes(child);
   const document = {
@@ -181,6 +185,10 @@ function integratedReader(articleLanguage) {
       const node = new Node(tag);
       node.removeAttribute = key => { delete node.attributes[key]; };
       node.remove = () => { readerBody.children = readerBody.children.filter(child => child !== node); };
+      node.replaceChildren = (...children) => { node.textContent = ''; node.children = children; };
+      node.querySelectorAll = () => node.children.filter(child => ['p', 'h3'].includes(child.localName));
+      node.querySelector = () => node.querySelectorAll()[0];
+      Object.defineProperty(node, 'isConnected', {get: () => readerBody.contains(node)});
       return node;
     }
   };
@@ -190,20 +198,53 @@ function integratedReader(articleLanguage) {
   Object.assign(nodes, {'.site-header': shell, '#viewer': reader, '#viewer-content': readerBody});
   const window = {
     addEventListener() {},
-    GocTinHistory: {save: entry => saved.push(entry)},
+    GocTinHistory: {save: entry => saved.push(entry), available: () => false},
     GocTinArticleLanguages: {mountEnglish: options => mounts.push(options), mountVietnamese: (slot, getText) => mounts.push({getText})}
   };
-  async function fetch(url) {
+  const paragraph = new Node('p');
+  paragraph.localName = 'p';
+  paragraph.textContent = 'Đoạn đã xác minh.';
+  paragraph.attributes = [{name: 'style'}];
+  paragraph.removeAttribute = name => { paragraph.attributes = paragraph.attributes.filter(a => a.name !== name); };
+  const unexpected = {localName: 'aside', removed: false, remove() { this.removed = true; }};
+  const body = {
+    dataset: {excerpt: 'true'},
+    querySelectorAll: selector => selector === '*' && metadataLanguage === 'vi' ? [paragraph, unexpected] : [],
+    get childNodes() {
+      return metadataLanguage === 'vi' ? [paragraph, ...(unexpected.removed ? [] : [unexpected])] : [];
+    },
+    get childElementCount() { return this.childNodes.length; }
+  };
+  const members = {
+    '[data-reader-title]': {textContent: 'Current title'},
+    '[data-reader-excerpt]': {textContent: 'Current feed summary'},
+    '[data-reader-publisher]': {textContent: 'Current publisher'},
+    '[data-reader-original]': {getAttribute: () => 'https://example.org/current-rss'},
+    '.article-body': body
+  };
+  class DOMParser {
+    parseFromString(html, mime) {
+      assert.equal(html, 'reader fixture');
+      assert.equal(mime, 'text/html');
+      return {querySelector: selector => selector === '[data-reader-id]' ? {
+        dataset: {readerId: responseId, articleLanguage: metadataLanguage},
+        querySelector: key => members[key]
+      } : null};
+    }
+  }
+  async function fetch(url, options) {
     calls.push(url);
-    if (url.endsWith('/reader-text')) return {ok: true, json: async () => ({
-      language: 'en', title: 'Current title', excerpt: 'Current feed summary',
-      publisher: 'Current publisher', originalUrl: 'https://example.org/english-rss'
-    })};
-    if (articleLanguage === 'vi') return {ok: false, status: 502};
-    throw Error('The English reader should not request the scraped article body.');
+    requests.push(options);
+    if (url.endsWith('/reader-fragment')) {
+      const status = statuses[Math.min(calls.length - 1, statuses.length - 1)];
+      const response = {ok: status === 200, status, text: async () => 'reader fixture'};
+      return fetcher ? fetcher(response) : response;
+    }
+    if (articleLanguage === 'vi' && url.endsWith('/body')) return {ok: false, status: 502};
+    throw Error('Unexpected separate article request: ' + url);
   }
   vm.runInNewContext(integration, {document, localStorage: {getItem() {}, setItem() {}}, window,
-    AbortController, Event, fetch, URL});
+    AbortController, DOMParser, Event, fetch, URL});
   function openCard() {
     const contents = {
       'h2, h3': {textContent: articleLanguage === 'vi' ? 'Bài gốc tiếng Việt' : 'Original English'},
@@ -212,7 +253,7 @@ function integratedReader(articleLanguage) {
       '.original': {getAttribute: () => 'https://example.org/english-rss'}
     };
     const card = {
-      dataset: {itemId: '41', articleLanguage},
+      dataset: {...(session ? {currentId: '41'} : {itemId: '41'}), articleLanguage},
       querySelector: key => contents[key], querySelectorAll: () => []
     };
     const button = {closest: () => card, hasAttribute: key => key === 'data-read'};
@@ -221,7 +262,10 @@ function integratedReader(articleLanguage) {
   function resume() {
     handlers['goctin:resume']({detail: {kind: 'article', id: '41', title: 'Stored title', url: ''}});
   }
-  return {openCard, resume, mounts, calls, saved};
+  return {openCard, resume, mounts, calls, saved, requests, paragraph, unexpected,
+    close: () => reader.close(), body: readerBody,
+    retry: () => readerBody.children.find(node => node.attributes['aria-live'])?.children.find(node => node.tag === 'button'),
+    title: () => nodes['#viewer-title'].textContent};
 }
 
 test('an English article card enters the RSS reader with no scraping request', () => {
@@ -233,16 +277,73 @@ test('an English article card enters the RSS reader with no scraping request', (
   assert.equal(page.saved[0].title, 'Original English');
 });
 
-test('history resume fetches current English metadata before opening the same RSS reader', async () => {
+test('English history resume gets current RSS metadata in one response without a body request', async () => {
   const page = integratedReader();
   page.resume();
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(page.calls, ['/items/41/reader-text']);
+  assert.deepEqual(page.calls, ['/items/41/reader-fragment']);
+  assert.equal(page.requests[0].mode, 'same-origin');
+  assert.equal(page.requests[0].redirect, 'error');
+  assert.equal(page.title(), 'Current publisher');
   assert.equal(page.mounts[0].title, 'Current title');
   assert.equal(page.mounts[0].excerpt, 'Current feed summary');
-  assert.equal(page.saved[0].url, 'https://example.org/english-rss');
+  assert.equal(page.saved[0].url, 'https://example.org/current-rss');
 });
 
+
+test('Vietnamese session reads one server fragment, speaks verified text and drops unsupported markup', async () => {
+  const page = integratedReader(undefined, {metadataLanguage: 'vi', session: true});
+  page.openCard();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(page.calls, ['/items/41/reader-fragment']);
+  assert.equal(page.saved.length, 1);
+  assert.equal(page.saved[0].title, 'Current title');
+  assert.equal(page.title(), 'Current publisher');
+  assert.equal(page.mounts[0].getText(), 'Current title. Current feed summary. Đoạn đã xác minh.');
+  assert.equal(page.unexpected.removed, true);
+  assert.deepEqual(page.paragraph.attributes, []);
+});
+
+test('missing article leaves history unchanged and retry is an explicit new fragment request', async () => {
+  const page = integratedReader(undefined, {metadataLanguage: 'vi', session: true, statuses: [404, 200]});
+  page.openCard();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(page.calls, ['/items/41/reader-fragment']);
+  assert.equal(page.saved.length, 0);
+  assert.match(page.body.textContent, /không còn khả dụng.*Tiến độ trước đó được giữ nguyên/);
+  assert.equal(page.retry().textContent, 'Thử lại');
+  page.retry().onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(page.calls, ['/items/41/reader-fragment', '/items/41/reader-fragment']);
+  assert.equal(page.saved.length, 1);
+});
+
+test('closing before the response resolves aborts and does not change history or mount stale text', async () => {
+  let respond;
+  const page = integratedReader(undefined, {metadataLanguage: 'vi',
+    fetcher: response => new Promise(resolve => { respond = () => resolve(response); })});
+  page.resume();
+  page.close();
+  assert.equal(page.requests[0].signal.aborted, true);
+  respond();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(page.saved.length, 0);
+  assert.equal(page.mounts.length, 0);
+  assert.equal(page.body.textContent, '');
+});
+
+test('demo strips public URLs and rejects mismatched article snapshots', async () => {
+  const demo = integratedReader(undefined, {demo: true});
+  demo.resume();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(demo.saved[0].url, '');
+  const mismatch = integratedReader(undefined, {responseId: '42'});
+  mismatch.resume();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(mismatch.saved.length, 0);
+  assert.equal(mismatch.mounts.length, 0);
+  assert.equal(mismatch.retry().textContent, 'Thử lại');
+});
 
 test('rate limiting shows the safe server message with original text still visible', async () => {
   const page = fixture({status: 429, result: {message: 'Đang có nhiều yêu cầu. Hãy thử lại sau.'}});

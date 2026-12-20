@@ -516,7 +516,7 @@ a.headline { text-decoration: none; }
 .reading-page .article-body img { max-width: 100%; }
 
 @media (scripting: none) {
-  #type-settings, [data-size], .modes, .link-tool, .quick-video, .video-cover__link[data-watch] { display: none; }
+  #type-settings, [data-size], .link-tool, .quick-video, .video-cover__link[data-watch] { display: none; }
 }
 
 .clip-filters { flex-wrap: wrap; }

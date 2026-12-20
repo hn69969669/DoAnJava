@@ -157,19 +157,32 @@
     start.querySelector('button').disabled = true;
     start.querySelector('button').textContent = 'Đang tải tin…';
   };
-  const modes = document.querySelectorAll('[data-mode]');
-  if (modes.length) {
-    function choose(mode) {
-      $('.reader-layout').dataset.layout = mode;
-      document.dispatchEvent(new Event('layoutchange'));
-      modes.forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
+  const layoutForm = $('#feed-layout-form');
+  if (layoutForm) {
+    const focusKey = storage + 'layout-focus';
+    const current = layoutForm.dataset.currentLayout;
+    const allowed = new Set(['both', 'read', 'watch']);
+    layoutForm.addEventListener('submit', ({submitter}) => {
+      const mode = submitter?.value;
+      if (!allowed.has(mode)) return;
+      preference('mode', mode);
+      try { sessionStorage.setItem(focusKey, mode); } catch {}
+    });
+    try {
+      const focus = sessionStorage.getItem(focusKey);
+      sessionStorage.removeItem(focusKey);
+      if (focus === current && allowed.has(focus)) {
+        layoutForm.querySelector('[data-mode="' + current + '"]')?.focus({preventScroll: true});
+      }
+    } catch {}
+    // Restore only the browser's existing display preference when the server received no explicit layout.
+    const saved = preference('mode');
+    const search = new URLSearchParams(location.search).get('q');
+    if (layoutForm.dataset.layoutRequested !== 'true' && !search?.trim() && ['read', 'watch'].includes(saved)) {
+      const url = new URL(location.href);
+      url.searchParams.set('layout', saved);
+      location.replace(url.href);
     }
-    const saved = new URLSearchParams(location.search).get('q') ? 'both' : preference('mode');
-    choose(['read', 'watch'].includes(saved) ? saved : 'both');
-    for (const button of modes) button.onclick = () => {
-      choose(button.dataset.mode);
-      preference('mode', button.dataset.mode);
-    };
   }
 
   const interestsKey = 'interests.' + (demo ? 'demo' : 'normal');
@@ -469,10 +482,39 @@
     };
   }
 
+  function readerBody(fragment) {
+    // Accept only the block markup emitted by fragments/article; never insert the surrounding HTML.
+    const attributes = {
+      p: ['class'], h3: [], figure: [], figcaption: [],
+      img: ['src', 'alt', 'decoding', 'referrerpolicy'], video: ['src', 'controls', 'preload']
+    };
+    for (const node of fragment.querySelectorAll('*')) {
+      const tag = node.localName;
+      if (!Object.hasOwn(attributes, tag)) {
+        node.remove();
+        continue;
+      }
+      for (const attr of Array.from(node.attributes)) {
+        if (!attributes[tag].includes(attr.name)) node.removeAttribute(attr.name);
+      }
+      if (tag === 'img' || tag === 'video') {
+        const src = node.getAttribute('src');
+        if (!(safeOriginal(src).startsWith('https://')
+            || (tag === 'img' && demo && src === '/editorial-desk.webp'))) node.remove();
+        else if (tag === 'img') node.referrerPolicy = 'no-referrer';
+        else node.preload = 'none';
+      }
+    }
+    return fragment;
+  }
+
   async function readArticle(entry, card = null) {
     open(entry.publisher || 'Đọc bài');
     const store = window.GocTinHistory;
-    if (card) store?.save(entry);
+    let language = card?.dataset.articleLanguage;
+    const knownLanguage = language === 'en' || language === 'vi';
+    if (demo) entry = {...entry, url: ''};
+    if (knownLanguage && card) store?.save(entry);
     const request = new AbortController();
     let stopTracking = () => {};
     disposeView = () => {
@@ -482,7 +524,6 @@
     const body = element('div', 'Đang tải nội dung…', 'article-body');
     body.setAttribute('aria-live', 'polite');
     let excerpt = card?.querySelector('.story__excerpt')?.textContent.trim() || '';
-    let language = card?.dataset.articleLanguage;
     const heading = element('h2', entry.title);
     const lead = element('p', excerpt, 'lead');
     const voiceSlot = element('div', '');
@@ -520,37 +561,44 @@
       retry.onclick = () => readArticle(entry, card);
       body.append(retry);
     }
+    const unavailable = () => {
+      body.replaceChildren();
+      fallback('Bài không còn khả dụng trong thư viện. Tiến độ trước đó được giữ nguyên.');
+    };
+    const load = path => fetch(articleBase + '/' + entry.id + path, {
+      signal: request.signal, mode: 'same-origin', redirect: 'error', cache: 'no-store',
+      headers: path === '/body' ? {'X-Reader-Fragment': '1'} : {'Accept': 'text/html'}
+    });
     try {
-      // Session and history views may not have the language or current title embedded in the page.
-      if (language !== 'en' && language !== 'vi') {
-        let metadataResponse;
-        try {
-          metadataResponse = await fetch(articleBase + '/' + entry.id + '/reader-text', {signal: request.signal});
-          const metadata = metadataResponse.ok ? await metadataResponse.json() : null;
-          if (!active()) return;
-          if (metadata?.language === 'en' || metadata?.language === 'vi') {
-            language = metadata.language;
-            excerpt = metadata.excerpt?.trim() || excerpt;
-            entry = {...entry, title: metadata.title?.trim() || entry.title, publisher: metadata.publisher || entry.publisher};
-            const url = !demo && safeOriginal(metadata.originalUrl);
-            if (url) {
-              entry.url = url;
-              if (original) original.href = url;
-              else original = appendOriginal(url, 'Bài gốc ↗');
-            }
-            heading.textContent = entry.title;
-            lead.textContent = excerpt;
-            lead.hidden = !excerpt;
-          }
-        } catch (err) {
-          if (err.name === 'AbortError' || !active()) return;
-          // The legacy body request can still work when optional reader metadata fails.
+      let fragment;
+      if (!knownLanguage) {
+        // Session and history get one authoritative server snapshot, not separate metadata and body requests.
+        const response = await load('/reader-fragment');
+        if (!active()) return;
+        if (response.status === 404) return unavailable();
+        if (!response.ok) throw new Error('Reader unavailable');
+        const html = await response.text();
+        if (!active()) return;
+        const view = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-reader-id]');
+        const currentLanguage = view?.dataset.articleLanguage;
+        if (view?.dataset.readerId !== entry.id || (currentLanguage !== 'en' && currentLanguage !== 'vi')) {
+          throw new Error('Invalid reader fragment');
         }
-        if (metadataResponse?.status === 404) {
-          body.replaceChildren();
-          fallback('Bài không còn khả dụng trong thư viện. Tiến độ trước đó được giữ nguyên.');
-          return;
-        }
+        language = currentLanguage;
+        excerpt = view.querySelector('[data-reader-excerpt]')?.textContent.trim() || '';
+        const publisher = view.querySelector('[data-reader-publisher]')?.textContent.trim() || '';
+        const title = view.querySelector('[data-reader-title]')?.textContent.trim() || entry.title;
+        const url = demo ? '' : safeOriginal(view.querySelector('[data-reader-original]')?.getAttribute('href'));
+        entry = {...entry, title, publisher, url};
+        if (!url) original?.remove();
+        else if (original) original.href = url;
+        else original = appendOriginal(url, 'Bài gốc ↗');
+        heading.textContent = title;
+        lead.textContent = excerpt;
+        lead.hidden = !excerpt;
+        $('#viewer-title').textContent = publisher || 'Đọc bài';
+        fragment = view.querySelector('.article-body');
+        if (card) store?.save(entry);
       }
       if (language === 'en') {
         body.removeAttribute('aria-live');
@@ -567,18 +615,18 @@
         return;
       }
       if (language === 'vi') enableVietnameseVoice([entry.title, excerpt].filter(Boolean).join('. '));
-      const response = await fetch(articleBase + '/' + entry.id + '/body', {
-        signal: request.signal, headers: {'X-Reader-Fragment': '1'}
-      });
-      const html = response.ok ? await response.text() : '';
-      if (!active()) return;
-      body.replaceChildren();
-      if (response.status === 404) {
-        fallback('Bài không còn khả dụng trong thư viện. Tiến độ trước đó được giữ nguyên.');
-        return;
+      if (knownLanguage) {
+        const response = await load('/body');
+        if (!active()) return;
+        if (response.status === 404) return unavailable();
+        if (response.ok) {
+          const html = await response.text();
+          if (!active()) return;
+          fragment = new DOMParser().parseFromString(html, 'text/html').querySelector('.article-body');
+        }
       }
-      const fragment = html && new DOMParser().parseFromString(html, 'text/html').querySelector('.article-body');
-      if (!fragment?.childElementCount) {
+      body.replaceChildren();
+      if (!fragment || !readerBody(fragment).childElementCount) {
         fallback(excerpt ? 'Chưa tải được nội dung bài. Trên đây là trích đoạn RSS.' : 'Chưa tải được nội dung bài.');
         return;
       }
