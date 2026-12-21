@@ -1,0 +1,48 @@
+SHA-256 e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+[qa1]
+Browser 159.0.4402.55
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+demo noJS 13 routes x 4 widths 0 errors so far
+demo JS 13 routes x 4 widths 0 errors so far
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+normal noJS 10 routes x 4 widths 0 errors so far
+normal JS 10 routes x 4 widths 0 errors so far
+MO_GOC_TIN_CA_NHAN .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+personal noJS 10 routes x 4 widths 0 errors so far
+personal JS 10 routes x 4 widths 0 errors so far
+PASS isolated profiles, route/CSRF/layout matrix, keyboard and history
+[tabs]
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS noJS 4/5 preview, both readers, stale second form, saved without marking read
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+point 64,92 headline
+point 64,92 headline
+CSS point, visual point, hit test [64, 92.40625, 128, 184.8125, True] scaled False
+point 64,92 headline
+PASS same origin history + session 1/4 after restart, early end, reader at 2x visual zoom
+[qa2]
+Browser 159.0.8154.112
+MO_GOC_TIN_CA_NHAN .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+personal JS 10 routes x 4 widths 0 errors so far
+personal noJS 10 routes x 4 widths 0 errors so far
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+normal JS 10 routes x 4 widths 0 errors so far
+normal noJS 10 routes x 4 widths 0 errors so far
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS alternate path search, toggle, saved list
+demo JS 13 routes x 4 widths 0 errors so far
+PASS alternate path search, toggle, saved list
+demo noJS 13 routes x 4 widths 0 errors so far
+PASS isolated profiles, route/CSRF/layout matrix, keyboard and history
+[windows]
+CHAY_DEMO goctin.v2.demo.mac-dinh.
+PASS busy port refused
+Checked 10 pages and 3 layouts at 22px x 320/390/768/1280
+CHAY_THUONG goctin.v2.normal.mac-dinh.
+PASS first visit, dark theme persistence, subscriptions only
+MO_GOC_TIN_CA_NHAN goctin.v2.personal.youtube-ca-nhan.
+PASS first visit, dark theme persistence, subscriptions only
+PASS portable data path
+CHAY_DEMO goctin.v2.demo.mac-dinh.
+Restart OK
+PASS launch modes, session, Escape, font isolation

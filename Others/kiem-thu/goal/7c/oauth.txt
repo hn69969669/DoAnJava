@@ -1,0 +1,8 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[oauth]
+2026-12-20T03:35:46.569495+00:00 .\.local\goal-37b7abd\OAuth 7c\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+{'channels': 7, 'processed': 7, 'withVideos': 7, 'pending': 0, 'loading': False}
+Unique clips 350
+PASS later and hidden
+Total reported PLAYING 1
+PASS next, fallback, autoplay default off and close

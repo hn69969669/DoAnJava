@@ -1,4 +1,4 @@
-"""Run with python -B -m unittest discover -s docs/ban-giao -p test_dong_goi_nhom.py."""
+"""Run with python -B -m unittest discover -s Others/tests/python -p test_dong_goi_nhom.py."""
 
 import io
 from pathlib import Path
@@ -25,8 +25,10 @@ class PortableHandoffTest(unittest.TestCase):
         self.build = {
             "pom.xml": b"<project/>", "mvnw": b"sh", "mvnw.cmd": b"cmd",
             "src/main/java/vn/goctin/GocTinApplication.java": b"class GocTinApplication{}",
-            "Others/tests/resources/application-test.yml": b"fixture: true",
-            "Others/tests/java/FixtureTest.java": b"class FixtureTest{}",
+            "src/test/resources/application-test.yml": b"fixture: true",
+            "src/test/java/FixtureTest.java": b"class FixtureTest{}",
+            "src/test/js/player.test.mjs": b"// test",
+            "src/test/js/history.test.cjs": b"// test",
             "Others/automation/verify.py": b"pass",
             ".mvn/wrapper/maven-wrapper.properties": b"wrapperVersion=3.9.11",
         }
@@ -75,6 +77,8 @@ class PortableHandoffTest(unittest.TestCase):
             names = archive.namelist()
         self.assertEqual(len(names), total + 1)
         self.assertIn(JAR, names)
+        for file in self.build:
+            self.assertIn("source/" + file, names)
         self.assertIn("BAT_DAU.md", names)
         self.assertIn("source/.github/workflows/java-ci.yml", names)
         self.assertFalse(any("private" in name or name.endswith("khong_chia_se.md")
@@ -84,6 +88,18 @@ class PortableHandoffTest(unittest.TestCase):
             self.pack()
         other = make_bundle(self.root, self.stage, self.out.parent / "second")
         self.assertEqual(path.read_bytes(), other.read_bytes())
+
+    def test_accepts_prior_others_test_layout_with_verified_checksums(self):
+        with ZipFile(self.pack()) as source:
+            files = {n.replace("source/src/test/", "source/Others/tests/"): source.read(n)
+                     for n in source.namelist() if not n.startswith("source/src/test/js/") and n != "CHECKSUMS_SHA256.txt"}
+        old = self.out / "prior.zip"
+        with ZipFile(old, "w") as dest:
+            for name, data in files.items():
+                dest.writestr(name, data)
+            dest.writestr("CHECKSUMS_SHA256.txt",
+                          "".join(f"{hash_bytes(data)}  {name}\n" for name, data in files.items()))
+        check_bundle(old)
 
     def test_rejects_build_bytes_or_file_set_drift(self):
         self.write(self.stage, "Others/automation/verify.py", b"lost")
@@ -96,7 +112,7 @@ class PortableHandoffTest(unittest.TestCase):
         self.assert_no_zip()
 
     def test_rejects_credential_and_database_names_in_source(self):
-        for name in ("Others/tests/resources/client_secret_example.json", "Others/tests/resources/run.mv.db"):
+        for name in ("src/test/resources/client_secret_example.json", "src/test/resources/run.mv.db"):
             with self.subTest(name=name):
                 self.write(self.root, name, b"dummy")
                 with self.assertRaisesRegex(ValueError, "bí mật"):
@@ -105,7 +121,7 @@ class PortableHandoffTest(unittest.TestCase):
         self.assert_no_zip()
 
     def test_rejects_unknown_build_types_not_silently_drops_them(self):
-        self.write(self.root, "Others/tests/resources/something.txt", b"not enabled")
+        self.write(self.root, "src/test/resources/something.txt", b"not enabled")
         with self.assertRaisesRegex(ValueError, "ngoài danh mục"):
             self.pack()
         self.assert_no_zip()

@@ -11,7 +11,7 @@
 ```powershell
 .\mvnw.cmd -v
 .\mvnw.cmd verify
-java -jar "target/goc-tin-0.1.0-SNAPSHOT.jar" --app.sync.scheduled-enabled=true --app.youtube.public-sync-enabled=true
+java -jar "target/goc-tin-0.1.0-SNAPSHOT.jar" --app.sync.scheduled-enabled=true
 ```
 
 **Linux/macOS**
@@ -19,7 +19,7 @@ java -jar "target/goc-tin-0.1.0-SNAPSHOT.jar" --app.sync.scheduled-enabled=true 
 ```sh
 sh ./mvnw -v
 sh ./mvnw verify
-java -jar target/goc-tin-0.1.0-SNAPSHOT.jar --app.sync.scheduled-enabled=true --app.youtube.public-sync-enabled=true
+java -jar target/goc-tin-0.1.0-SNAPSHOT.jar --app.sync.scheduled-enabled=true
 ```
 
 Mở [http://127.0.0.1:8080](http://127.0.0.1:8080). Nếu cổng bận, thêm `--server.port=8081` và mở cổng 8081. Dừng bằng Ctrl+C. Khi chạy trực tiếp, H2 lưu ở thư mục `data/` tính từ nơi khởi chạy; thử dữ liệu trắng bằng thư mục làm việc khác và đường dẫn tuyệt đối đến JAR. Không xóa DB của người đang dùng.
@@ -27,8 +27,8 @@ Mở [http://127.0.0.1:8080](http://127.0.0.1:8080). Nếu cổng bận, thêm `
 ## Kiểm tra từ góc nhìn người dùng
 
 - **Tin thật:** chọn **Theo dõi 4 báo và tải tin** nếu chưa theo dõi, hoặc chọn từng báo trong **Nguồn**. Thử **Cập nhật RSS ngay** trên **Bản tin** và đổi chu kỳ tự động trong **Nguồn**. Lịch chỉ chạy khi ứng dụng mở và cờ RSS trong lệnh chạy được bật. Mở một bài, thử lưu từ khóa trong **Bộ lọc** rồi kiểm tra danh sách đã lưu, **Đọc sau** và **Phiên đọc**.
-- **Kênh đã đăng ký:** trên máy cá nhân, mở **Video → Kênh đã đăng ký** và làm theo [hướng dẫn kết nối Google chỉ đọc](../docs/chay-goc-tin.md#3-youtube). Mỗi người tự cấp quyền cho tài khoản của mình. Đối chiếu danh sách **Tất cả kênh** trong **Dành cho bạn** với YouTube. Nếu có hai kênh trở lên, thử đổi kênh để kiểm tra kết quả lọc. Thêm một kênh bằng tay không chứng minh đã đồng bộ danh sách đăng ký.
-- **Video công khai (tùy chọn):** để theo dõi riêng một kênh, vào **Video → Kênh YouTube công khai**. Lưu khóa của dự án đã bật **YouTube Data API v3**, nhập **Channel ID công khai** rồi bấm **Đồng bộ kênh**. Khóa này không cấp quyền đọc tài khoản. Có thể mở liên kết video không cần khóa nếu YouTube cho phép nhúng.
+- **Kênh đã đăng ký:** trên máy cá nhân, mở **Video → Kênh đã đăng ký** và làm theo [hướng dẫn kết nối Google chỉ đọc](../docs/chay-goc-tin.md#3-youtube). Mỗi người tự cấp quyền cho tài khoản của mình. Đối chiếu danh sách **Tất cả kênh** trong **Dành cho bạn** với YouTube. Nếu có hai kênh trở lên, thử đổi kênh để kiểm tra kết quả lọc. Lần đầu dùng tệp JSON cấu hình OAuth cho ứng dụng Desktop. Khi quyền hết hạn, chọn **Kết nối lại** để dùng cấu hình đã lưu. Chế độ thường và cá nhân chỉ hiển thị video từ các kênh đã đăng ký. Không nhập khóa công khai hoặc mã kênh.
+- **Cập nhật ngay** kiểm tra danh sách đăng ký. Video vừa tải trong 5 phút được dùng lại. Chờ ít nhất 30 giây giữa các lượt thủ công và lâu hơn nếu Google giới hạn. Nếu một trang bị lỗi, thử lại sau. Không hủy đăng ký trên YouTube để kiểm tra.
 - **Lịch sử:** mở bài trong Góc Tin hoặc phát video nhúng rồi vào **Lịch sử** để kiểm tra vị trí lưu được. Tiến độ chỉ nằm trong trình duyệt, theo địa chỉ/cổng, chế độ và thư viện; không đi kèm H2, Git hay tệp sao lưu. Trình duyệt chặn lưu hoặc YouTube không báo tiến độ thì không có vị trí để tiếp tục.
 - **Chế độ mẫu:** để kiểm tra không gọi nguồn thật, chạy JAR bằng `--spring.profiles.active=demo --server.port=8081` thay hai cờ lịch. Mở cổng 8081, đồng bộ hai nguồn mẫu, kiểm tra bốn bài và nhập lại không tạo bài trùng. Sau đó thử bộ lọc, lưu bài và nạp video mô phỏng. Chế độ mẫu dùng DB riêng; đạt ca này không chứng minh dịch vụ ngoài hoạt động.
 

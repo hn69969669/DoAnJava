@@ -1,0 +1,49 @@
+SHA-256 c75ef4ca86294da5f527d080951228321029a04bd251355b4c154f8a9b16acee
+185 BOOT-INF/classes files. Only difference vs e5f56165: BOOT-INF/classes/templates/error/403.html
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.572 s -- in vn.goctin.backup.BackupArchiveTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 16.44 s -- in vn.goctin.backup.BackupTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.584 s -- in vn.goctin.backup.RestoreRehearsalTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in vn.goctin.config.LocalLibraryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.323 s -- in vn.goctin.reader.ArticleLanguageReaderTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.231 s -- in vn.goctin.reader.ArticleReaderTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in vn.goctin.reader.ReaderRulesTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.372 s -- in vn.goctin.reader.SavedPaginationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.511 s -- in vn.goctin.session.ReadingSessionsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.706 s -- in vn.goctin.session.SessionCriteriaTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in vn.goctin.source.ArticlePageTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.775 s -- in vn.goctin.source.DemoReadingWorkflowTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.455 s -- in vn.goctin.source.EnglishRssTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.805 s -- in vn.goctin.source.H2UpgradeTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.508 s -- in vn.goctin.source.M1DemoTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.428 s -- in vn.goctin.source.QueueRegressionTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.801 s -- in vn.goctin.source.ReadingWorkflowRegressionTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.056 s -- in vn.goctin.source.RssReaderTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.124 s -- in vn.goctin.source.ScheduledRssTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.684 s -- in vn.goctin.translation.ArticleTranslationHttpTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.131 s -- in vn.goctin.translation.ArticleTranslationsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.032 s -- in vn.goctin.video.SubscriptionOnlyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in vn.goctin.video.SubscriptionVideoFeedTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.066 s -- in vn.goctin.video.SubscriptionVideoMembershipTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.560 s -- in vn.goctin.video.VideoChoiceRestartTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.389 s -- in vn.goctin.video.VideoChoicesTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.007 s -- in vn.goctin.video.VideoLibraryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.476 s -- in vn.goctin.video.youtube.WindowsOAuthVaultTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.689 s -- in vn.goctin.video.youtube.YouTubeApiKeyFlowTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in vn.goctin.video.youtube.YouTubeClientTest
+PASS Edge JS -> Chrome no JS -> Edge import preview, original retained 159.0.4402.55 159.0.8154.112
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.402 s -- in vn.goctin.video.youtube.YouTubeConnectionFlowTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in vn.goctin.video.youtube.YouTubeEnrollmentTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in vn.goctin.video.youtube.YouTubeHttpTransportTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in vn.goctin.video.youtube.YouTubeOAuthTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.094 s -- in vn.goctin.video.youtube.YouTubeSyncTest
+[INFO] Tests run: 131, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+PASS M0–M4: packaged JAR, demo RSS x2, filter/error, saved, session across restart, videos x2.
+PASS M4/M5 gates: isolated normal DB, no YouTube key, M5 explicitly disabled.
+Ran 11 tests in 0.054s
+OK
+Ran 15 tests in 2.020s
+OK
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0

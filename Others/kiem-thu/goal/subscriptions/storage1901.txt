@@ -1,0 +1,16 @@
+SHA-256 e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+[libraries]
+PASS: concurrent libraries, distinct cookies and storage keys, four DBs, state survived restart.
+[restart]
+legacy 2366d775889e31386a1099b8c8db80ed5d06dec015657aec5585bbe002d770da
+current e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS CSRF, repeat action, archive and 2/6 on restart ['1000025', '1000024', '1000023', '1000022', '1000021', '1000020']
+PASS legacy demo reopened on separate H2
+PASS conflicts refused before touching unknown library
+[filters]
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS demo noJS saved scope, RSS vs YouTube, Java vs JavaScript, remove rule
+Expired form 403 UI  Vietnamese recovery False
+PASS expired form rejected, data unchanged
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS VnExpress, aborted request, original, retry, scroll after history reload

@@ -1,0 +1,43 @@
+SHA-256 e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+184 compiled files matched the JAR.
+python Others/automation/verify.py --offline (GOCTIN_TEST_BROWSERS=true)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.779 s -- in vn.goctin.video.SubscriptionOnlyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.117 s -- in vn.goctin.video.SubscriptionVideoFeedTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.077 s -- in vn.goctin.video.SubscriptionVideoMembershipTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.673 s -- in vn.goctin.video.VideoChoiceRestartTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.340 s -- in vn.goctin.video.VideoChoicesTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.216 s -- in vn.goctin.video.VideoLibraryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.904 s -- in vn.goctin.video.youtube.WindowsOAuthVaultTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.999 s -- in vn.goctin.video.youtube.YouTubeApiKeyFlowTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in vn.goctin.video.youtube.YouTubeClientTest
+PASS Edge JS -> Chrome no JS -> Edge import preview, original retained 159.0.4402.55 159.0.8154.112
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.77 s -- in vn.goctin.video.youtube.YouTubeConnectionFlowTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.060 s -- in vn.goctin.video.youtube.YouTubeEnrollmentTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in vn.goctin.video.youtube.YouTubeHttpTransportTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in vn.goctin.video.youtube.YouTubeOAuthTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.179 s -- in vn.goctin.video.youtube.YouTubeSyncTest
+[INFO] Tests run: 130, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+PASS M0–M4: packaged JAR, demo RSS x2, filter/error, saved, session across restart, videos x2.
+PASS M4/M5 gates: isolated normal DB, no YouTube key, M5 explicitly disabled.
+python Others/automation/check_subscription_entry.py
+Edge 159.0.4402.55
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS CHAY_THUONG noJS
+PASS CHAY_THUONG JS
+MO_GOC_TIN_CA_NHAN .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS MO_GOC_TIN_CA_NHAN noJS
+PASS MO_GOC_TIN_CA_NHAN JS
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS CHAY_DEMO noJS
+PASS CHAY_DEMO JS
+sub-python
+Ran 11 tests in 0.061s
+OK
+sub-portable
+Ran 15 tests in 2.928s
+OK
+sub-js
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0

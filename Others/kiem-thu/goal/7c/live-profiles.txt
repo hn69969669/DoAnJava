@@ -1,0 +1,8 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[live-profiles]
+159.0.4402.55 159.0.8154.112
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+PASS normal, channels 7 clips 350 Edge save -> Chrome no JS hide -> Edge both flags
+MO_GOC_TIN_CA_NHAN .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+PASS personal, same subscriptions and same video, neither flag inherited
+PASS two distinct temporary H2 files

@@ -1,0 +1,17 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[public1]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+159.0.4402.55
+PASS blocked external player, fallback, close
+PASS NASA, translation disabled, original link. Local English voices 3
+Web Speech speaking True
+PASS simulated no voice
+PASS VnExpress, aborted request, original, retry, scroll after history reload
+[chrome-public]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+159.0.8154.112
+PASS blocked external player, fallback, close
+PASS NASA, translation disabled, original link. Local English voices 3
+Web Speech speaking True
+PASS simulated no voice
+PASS VnExpress, aborted request, original, retry, scroll after history reload

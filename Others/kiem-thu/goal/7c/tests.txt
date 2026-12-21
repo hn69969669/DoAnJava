@@ -1,0 +1,53 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[py1]
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.076s
+
+OK
+[py2]
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 2.215s
+
+OK
+[node]
+✔ original is visible without sending data; POST is CSRF-protected and bilingual renders plain text (18.8823ms)
+✔ failed or unavailable translation preserves the original and exposes the setup guide (2.8988ms)
+✔ changing to English during translation aborts the request and ignores its late result (5.6191ms)
+✔ speech prefers a matching local voice, chunks long text and stops on dismissal (4.6532ms)
+✔ Vietnamese audio never falls back to an English voice; unsupported browser remains readable (10.1226ms)
+✔ Vietnamese article speaks only after the user clicks and uses a Vietnamese voice (2.8521ms)
+✔ an English article card enters the RSS reader with no scraping request (30.4315ms)
+✔ history resume fetches current English metadata before opening the same RSS reader (18.2954ms)
+✔ rate limiting shows the safe server message with original text still visible (6.1182ms)
+✔ Vietnamese RSS summary remains speakable if the full article cannot load (6.8427ms)
+✔ topic chips create a draft, not saved rules, preserving existing terms and exclusions (22.8386ms)
+✔ the complete suggestion set fits the rule limit and changing only the scope marks a draft (8.6274ms)
+✔ skip and successful save suppress future prompts per library and mode; reopen remains possible (18.0357ms)
+✔ groups at Vietnam midnight and remembers the latest place without mutating prior days (110.5742ms)
+✔ video returns concrete seconds, clamps to duration, and keeps completion on open (3.1402ms)
+✔ uses separate mode and library namespaces even within the same browser origin (15.6493ms)
+✔ sanitizes web URLs, ignores local links, and rejects malformed identities (7.3493ms)
+✔ reports disabled, quota-denied, and corrupt storage without inventing saved state (11.6217ms)
+✔ keeps at most 400 newest daily entries and ages them out after 90 Vietnam days (2198.146ms)
+✔ no external API before a real supported click; demo and wrong origins stay offline (14.3853ms)
+✔ stores real playback, pauses, completes, and cleanup never reopens a completed record (9.8416ms)
+✔ resume waits for real play and seek telemetry; no startup zero reset (5.3298ms)
+✔ same frame uses one player and observers receive current and late onReady (3.1176ms)
+✔ unavailable video neither marks watched nor changes previous progress (3.0738ms)
+✔ a closed iframe is never attached later; script failures allow a new attempt (12.184ms)
+✔ player already playing when the API becomes ready uses measured position (2.9615ms)
+✔ cleanup removes orphan polling when the iframe is removed without a close event (3.1443ms)
+✔ a related YouTube video playing inside the same iframe cannot overwrite progress (3.1528ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2672.0083
+[yt]
+{"stage": "first_sync", "mode": "fixture", "jar_sha256": "ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20", "channel": "UC0000000000000000000000", "utc": "2026-12-20T03:36:52.414422+00:00", "videos": {"demoVideo01": {"item_id": 1, "verified_at": "2026-12-20 03:36:51.724466+00"}, "demoVideo02": {"item_id": 2, "verified_at": "2026-12-20 03:36:51.724466+00"}}}
+{"stage": "verified", "mode": "fixture", "jar_sha256": "ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20", "channel": "UC0000000000000000000000", "utc": "2026-12-20T03:37:07.252052+00:00", "common_video_count": 2, "videos": {"demoVideo01": {"item_id": 1, "verified_at": "2026-12-20 03:37:06.610214+00"}, "demoVideo02": {"item_id": 2, "verified_at": "2026-12-20 03:37:06.610214+00"}}}

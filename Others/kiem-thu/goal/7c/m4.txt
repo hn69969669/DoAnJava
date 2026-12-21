@@ -1,0 +1,3 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+--stored-key UC_x5XG1OV2P6uZZ5FSM9Ttw
+RuntimeError: Đồng bộ không báo cập nhật video. YouTube từ chối yêu cầu; kiểm tra khóa và quyền truy cập API.

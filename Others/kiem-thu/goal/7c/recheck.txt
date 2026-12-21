@@ -1,0 +1,29 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[isolation]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+PASS local input rejected before network
+PASS VnExpress 20 visible page items
+PASS subscriptions before and after 7 channels 350 clips, JS off
+[local-translation]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+PASS stub only, NASA title + summary, Edge bilingual dialog
+[recheck-1]
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 19.48 s -- in vn.goctin.translation.ArticleTranslationHttpTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.716 s -- in vn.goctin.translation.ArticleTranslationsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.793 s -- in vn.goctin.video.youtube.WindowsOAuthVaultTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.115 s -- in vn.goctin.video.youtube.YouTubeApiKeyFlowTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in vn.goctin.video.youtube.YouTubeClientTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[recheck-2]
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.792 s -- in vn.goctin.video.youtube.WindowsOAuthVaultTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[recheck-3]
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.110 s -- in vn.goctin.video.youtube.WindowsOAuthVaultTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[flow400]
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 43.83 s -- in vn.goctin.video.youtube.YouTubeConnectionFlowTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

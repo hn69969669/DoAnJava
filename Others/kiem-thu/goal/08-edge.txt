@@ -1,0 +1,34 @@
+SHA-256 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+
+[edge1]
+Browser 159.0.4402.55
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+demo noJS 13 routes x 4 widths 0 errors so far
+demo JS 13 routes x 4 widths 0 errors so far
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+normal noJS 10 routes x 4 widths 0 errors so far
+normal JS 10 routes x 4 widths 0 errors so far
+MO_GOC_TIN_CA_NHAN .\target\goc-tin-0.1.0-SNAPSHOT.jar 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+personal noJS 10 routes x 4 widths 0 errors so far
+personal JS 10 routes x 4 widths 0 errors so far
+PASS isolated profiles, route/CSRF/layout matrix, keyboard and history
+
+[windows]
+CHAY_DEMO goctin.v2.demo.mac-dinh.
+PASS busy port refused
+Checked 10 pages and 3 layouts at 22px x 320/390/768/1280
+CHAY_THUONG goctin.v2.normal.mac-dinh.
+PASS first visit, dark theme persistence, API save/remove
+MO_GOC_TIN_CA_NHAN goctin.v2.personal.youtube-ca-nhan.
+PASS first visit, dark theme persistence, API save/remove
+PASS portable data path
+CHAY_DEMO goctin.v2.demo.mac-dinh.
+Restart OK
+PASS launch modes, session, Escape, font isolation
+
+[restart]
+legacy 2366d775889e31386a1099b8c8db80ed5d06dec015657aec5585bbe002d770da
+current 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+PASS CSRF, repeat action, archive and 2/6 on restart ['1000025', '1000024', '1000023', '1000022', '1000021', '1000020']
+PASS legacy demo reopened on separate H2
+PASS conflicts refused before touching unknown library

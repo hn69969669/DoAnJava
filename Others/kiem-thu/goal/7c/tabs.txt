@@ -1,0 +1,10 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[tabs]
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+PASS noJS 4/5 preview, both readers, stale second form, saved without marking read
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+point 64,92 headline
+point 64,92 headline
+CSS point, visual point, hit test [64, 92.40625, 128, 184.8125, True] scaled False
+point 64,92 headline
+PASS same origin history + session 1/4 after restart, early end, reader at 2x visual zoom

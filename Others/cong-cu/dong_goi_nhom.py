@@ -28,8 +28,9 @@ BUILD_TREES = {
     ".mvn": {".properties"},
     ".github": {".yml", ".yaml"},
     "Others/automation": {".json", ".py"},
-    "Others/tests/java": {".java"},
-    "Others/tests/resources": {".MockMaker", ".yml"},
+    "src/test/js": {".cjs", ".mjs"},
+    "src/test/java": {".java"},
+    "src/test/resources": {".MockMaker", ".yml"},
 }
 SUPPORT_FILES = {
     ".env.example", ".gitignore", ".gitattributes", "AGENTS.md", "README.md",
@@ -51,7 +52,7 @@ SUPPORT_FILES = {
 REQUIRED_SOURCE = {
     *BUILD_ROOT, "src/main/java/vn/goctin/GocTinApplication.java",
     ".mvn/wrapper/maven-wrapper.properties", "Others/automation/verify.py",
-    "Others/tests/resources/application-test.yml",
+    "src/test/resources/application-test.yml",
     "README.md", "CHAY_HO_SO.cmd",
     "docs/ban-giao/CHAY_DEMO_DOC_LAP.cmd", GUIDE, HELPER,
 }
@@ -124,6 +125,9 @@ def whitelisted(name, *, legacy=False):
                 if candidate == before or candidate.startswith(before + "/"):
                     candidate = after + candidate[len(before):]
                     break
+        # Releases between the original and standard Maven layouts used Others/tests.
+        if candidate.startswith(("Others/tests/java/", "Others/tests/resources/")):
+            candidate = "src/test/" + candidate.removeprefix("Others/tests/")
         return source_allowed(candidate)
     return False
 
@@ -265,8 +269,16 @@ def check_bundle(path, expected_sha=None):
         guide = "docs/ban-giao/BAN_GIAO_NHOM_MAY_MOI.md" if legacy else GUIDE
         helper = "docs/ban-giao/dong_goi_nhom.py" if legacy else HELPER
         required = REQUIRED_SOURCE if not legacy else (
-            REQUIRED_SOURCE - {GUIDE, HELPER, "Others/automation/verify.py", "Others/tests/resources/application-test.yml"}
+            REQUIRED_SOURCE - {GUIDE, HELPER, "Others/automation/verify.py", "src/test/resources/application-test.yml"}
             | {guide, helper, "automation/verify.py"})
+        profile = "src/test/resources/application-test.yml"
+        prior = "Others/tests/resources/application-test.yml"
+        if not legacy and f"source/{prior}" in present and f"source/{profile}" not in present:
+            require(not any(n.startswith("source/src/test/") for n in present), "Gói trộn thư mục kiểm thử.")
+            required = required - {profile} | {prior}
+        elif not legacy:
+            require(not any(n.startswith(("source/Others/tests/java/", "source/Others/tests/resources/")) for n in present),
+                    "Gói trộn thư mục kiểm thử.")
         require({MANIFEST, *ROOT_ENTRIES, *(f"source/{p}" for p in required)} <= files.keys(),
                 "ZIP thiếu tệp bàn giao bắt buộc.")
         checksums = {}

@@ -97,10 +97,10 @@ def read_cards(get, page, expected):
         page = get(next_page)
 
 
-def sync(java, env, working, channel, demo):
+def sync(java, env, working, channel, demo, stored=False):
     profile, filename = ("demo", "demo") if demo else ("default", "normal")
     with running_jar(java, env, working, profile, publisher_timeout=90,
-                     allow_youtube_key=not demo) as (get, post):
+                     allow_youtube_key=not demo and not stored, use_stored_key=stored) as (get, post):
         page = post("/videos/sync", channel=channel)
         updated = re.search(r"Đã cập nhật (\d+) video\.", page)
         if updated is None or int(updated[1]) == 0:
@@ -142,15 +142,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("jar", type=Path)
     parser.add_argument("--channel", default=PUBLIC_CHANNEL)
-    parser.add_argument("--demo-check", action="store_true", help="Rehearse against local fixtures only.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--stored-key", action="store_true",
+                      help="Manual public sync using the app's local API key. Requires prior authorization.")
+    mode.add_argument("--demo-check", action="store_true", help="Rehearse against local fixtures only.")
     args = parser.parse_args()
     # The fixtures use a fixed channel ID. Real IDs are validated before use in a SQL literal.
     channel = DEMO_CHANNEL if args.demo_check else args.channel
     if not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", channel):
         parser.error("Channel ID phải bắt đầu bằng UC và dài 24 ký tự.")
-    if not args.demo_check and not os.environ.get("YOUTUBE_API_KEY", "").strip():
+    if not args.demo_check and not args.stored_key and not os.environ.get("YOUTUBE_API_KEY", "").strip():
         parser.error("Cần đặt YOUTUBE_API_KEY trong môi trường chạy.")
     java, _, env = find_tools()
+    # Do not let host configuration override the disposable H2 or enable other integrations.
+    env = {k: v for k, v in env.items() if not k.upper().startswith(("APP_", "SPRING_", "SERVER_", "GOCTIN_"))}
     with tempfile.TemporaryDirectory(prefix="goctin-youtube-") as temporary:
         working = Path(temporary)
         jar = working / "app.jar"
@@ -165,12 +170,12 @@ def main():
                         if re.fullmatch(r"BOOT-INF/lib/h2-[^/]+\.jar", name)]
             (working / "h2.jar").write_bytes(archive.read(library))
 
-        first = sync(java, env, working, channel, args.demo_check)
+        first = sync(java, env, working, channel, args.demo_check, args.stored_key)
         report("first_sync", checksum, channel, args.demo_check, videos=first)
         if not args.demo_check:
             print("Đã ghi lượt 1. Đợi 5 phút trước lượt 2.", file=sys.stderr, flush=True)
             time.sleep(300)
-        second = sync(java, env, working, channel, args.demo_check)
+        second = sync(java, env, working, channel, args.demo_check, args.stored_key)
         common = check_repeat(first, second, args.demo_check)
         report("verified", checksum, channel, args.demo_check, common_video_count=common, videos=second)
 

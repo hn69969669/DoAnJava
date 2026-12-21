@@ -7,7 +7,9 @@ import re
 import sys
 
 
-BUILD_DIRECTORIES = ("src", ".mvn", ".github", "automation", "Others/automation", "Others/tests/java", "Others/tests/resources")
+# src includes Maven main, test Java/resources and JS. Still inventory historical snapshots.
+BUILD_DIRECTORIES = ("src", ".mvn", ".github", "Others/automation")
+HISTORICAL_DIRECTORIES = ("automation", "Others/tests/java", "Others/tests/resources")
 
 
 def checksum(path):
@@ -50,7 +52,7 @@ def compare(root, reference):
 
 def build_files(root):
     return {file.relative_to(root).as_posix()
-            for folder in BUILD_DIRECTORIES for file in (root / folder).rglob("*")
+            for folder in BUILD_DIRECTORIES + HISTORICAL_DIRECTORIES for file in (root / folder).rglob("*")
             if file.is_file() and "__pycache__" not in file.parts}
 
 

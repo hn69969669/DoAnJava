@@ -8,7 +8,7 @@ Bản nộp, log và các gói chạy lưu riêng trên máy phát triển. Mã 
 |---|---|
 | `ban-giao/` | ZIP cho nhóm và bản phát triển trước đó; không phải bản nộp giảng viên. |
 | `ban-giao-huong-dan/` | Hướng dẫn cài trên máy thành viên và phiếu thử YouTube. |
-| `tests/` | Mã kiểm thử Java, tài nguyên test và các bài kiểm Python của công cụ đóng gói. POM đã trỏ tới vị trí mới. |
+| `tests/` | Kiểm thử Python. Maven tự nhận [Java](../src/test/java/) và [tài nguyên](../src/test/resources/). |
 | `kiem-thu/` | Biên bản, log và báo cáo. Maven ghi báo cáo mới vào `bao-cao-maven/`. |
 | `automation/` | Tự kiểm tra ứng dụng và điều phối công việc nhóm. |
 | `cong-cu/` | Công cụ xác minh gói, đóng gói và kiểm tra YouTube. |
