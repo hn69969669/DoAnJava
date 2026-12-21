@@ -84,3 +84,14 @@ Ví dụ chạy riêng luồng đọc tin bằng dữ liệu mẫu:
 ```powershell
 node --test src/test/js/reading-history-store.test.cjs src/test/js/youtube-playback-history.test.mjs
 ```
+
+## Hai luồng Java MVC tối ưu đường đi
+
+| Khi bấm | Điểm vào Java | Mã trình duyệt còn làm gì? |
+| --- | --- | --- |
+| **Kết hợp / Chỉ đọc / Chỉ xem** trên Bản tin | `GET /?layout=both|read|watch` → `ReaderController.feed` → `ReaderLayout` quyết định phần cần tải và phần Thymeleaf cần render | Nhớ lựa chọn cục bộ và giữ điểm focus. Các nút vẫn gửi form GET khi tắt JavaScript. |
+| **Đọc tại đây** từ Phiên đọc hoặc mở lại từ Lịch sử | `/items/{id}/reader-fragment` → `ReaderController` và `ArticleReader`, trả dữ liệu nhận diện và thân bài trong một lần | Mở/đóng hộp đọc, nhớ vị trí cuộn cục bộ, đọc giọng máy và hủy yêu cầu khi đóng. |
+
+- **Chỉ đọc** không gọi luồng lấy video; **Chỉ xem** bỏ truy vấn luồng bài RSS. Gõ tìm kiếm mà không chọn chế độ có chủ ý sẽ dùng chế độ kết hợp. Không đổi phạm vi bộ lọc đã lưu.
+- Mở bài tiếng Việt từ Phiên đọc/Lịch sử dùng một yêu cầu nội bộ thay vì tuần tự lấy metadata và nội dung. RSS tiếng Anh vẫn dùng tiêu đề và trích đoạn, không lấy thêm toàn văn. Link đọc trực tiếp vẫn dùng được khi tắt JS.
+- Lựa chọn bố cục, vị trí cuộn và lịch sử trình duyệt **không bị tự chuyển vào H2**. Hồ sơ dữ liệu hiện tại không bị thay đổi bởi đợt này.

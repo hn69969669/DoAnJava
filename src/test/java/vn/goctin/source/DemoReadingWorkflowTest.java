@@ -294,6 +294,12 @@ class DemoReadingWorkflowTest {
         assertThat(reading.select(".article-body").text()).contains("Trong buổi thực hành");
         assertThat(reading.select("figure figcaption").text()).contains("Góc Tin");
         assertThat(reading.select("main form [name=q]").eachAttr("value")).containsOnly("THUC HANH");
+        var panel = Jsoup.parse(get("/items/" + id + "/reader-fragment")).selectFirst("[data-reader-id]");
+        assertThat(panel).isNotNull();
+        assertThat(panel.attr("data-article-language")).isEqualTo("vi");
+        assertThat(panel.select(".article-body").text()).contains("Trong buổi thực hành");
+        assertThat(panel.select("[data-reader-original]")).isEmpty();
+        assertThat(panel.outerHtml()).doesNotContain("https://example.org/");
         assertThat(post("/items/" + id + "/state", "field=saved&value=true", false)).isEqualTo(403);
         assertThat(post("/items/" + id + "/state", "field=bad&value=true", true)).isEqualTo(400);
         assertThat(post("/items/" + id + "/state", "field=saved&value=true", true)).isEqualTo(302);

@@ -17,12 +17,8 @@ Xem [kịch bản bảo vệ 7 phút](KICH_BAN_BAO_VE.md) để phân vai, canh 
 3. Vào **Phiên đọc**, đổi thành JavaScript rồi xem trước. Xóa từ khóa ngay trong phiên. Tạo phiên 5 bài, xử lý từng mục và kiểm tra số bài thực tế. Có thể dừng và mở lại ứng dụng giữa phiên để kiểm tra tiến độ và bài đã lưu.
 4. Nếu cần minh họa giao diện **Video** khi ngắt mạng, chọn **Nạp video mô phỏng**. Lượt này xác minh fixture offline.
 
-## Ghi bằng chứng YouTube M4
+## Kiểm tra YouTube theo kênh đã đăng ký
 
-Lệnh dưới đây cần JDK 21, Python 3.10+, mạng và `YOUTUBE_API_KEY` của dự án trong môi trường tiến trình. Dùng cùng JAR với lượt demo. Lệnh mặc định dùng kênh Google for Developers. Dùng `--channel` để chọn kênh công khai khác đã xác minh.
-
-```powershell
-python tools/kiem_tra_youtube.py goc-tin-0.1.0-SNAPSHOT.jar > M4-BANG-CHUNG.jsonl
-```
-
-Công cụ chạy hai lượt trên H2 tạm, đợi 5 phút giữa hai lượt và đối chiếu video trên giao diện với DB. Tệp bằng chứng có SHA-256 JAR, thời gian, mã kênh, ID và mốc xác minh. Lượt đạt kết thúc bằng bản ghi `stage` là `verified` và `mode` là `live`. Khi cần thử trước không dùng khóa, thêm `--demo-check` và dùng tệp kết quả riêng cho fixture.
+- Demo chỉ dùng video mẫu. Không cần Python, API key hay tài khoản Google; không được lấy kết quả demo làm bằng chứng đồng bộ thật.
+- Nếu được phép nghiệm thu trực tiếp, mở chế độ Thường/Cá nhân trên đúng JAR đã đối chiếu SHA-256, vào **Video → Kênh đã đăng ký** và chọn kết nối Google chỉ đọc theo [hướng dẫn thiết lập](../chay-goc-tin.md). Dùng **Cập nhật ngay**, ghi giờ, số kênh và số video. Không đưa token, địa chỉ email hay nội dung đăng ký cá nhân vào hồ sơ nộp.
+- Chạy `./mvnw verify` với JDK 21 để kiểm tra hành vi bằng dữ liệu giả lập: callback và quyền chỉ đọc (YouTubeConnectionFlowTest, YouTubeEnrollmentTest), giữ ID khi đồng bộ (YouTubeSyncTest, VideoLibraryTest), phân trang 121 thẻ qua 6 trang (VideoLibraryTest), tránh lẫn nguồn công khai vào luồng đăng ký (SubscriptionOnlyTest). Không cần chạm tài khoản thật để chạy các ca này.

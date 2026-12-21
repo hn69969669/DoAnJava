@@ -2,7 +2,7 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
 <article class="story" th:fragment="card(row, first)" th:with="item=${row.item},pageNumber=${page.number},
-         readUrl=@{/items/{id}/read(id=${item.id},view=${view},page=${pageNumber},source=${selected},q=${q})}"
+         readUrl=@{/items/{id}/read(id=${item.id},view=${view},page=${pageNumber},source=${selected},q=${q},layout=${layoutQuery})}"
          th:classappend="${first and page.number == 0 and !isSaved} ? 'story--lead'"
          th:attr="data-item-id=${item.id},data-article-language=${item.language}">
   <a th:href="${readUrl}" class="cover" th:if="${item.coverUrl != null or (demo and first)}" data-read aria-label="Đọc bài">
@@ -45,9 +45,19 @@
   <input type="hidden" name="q" th:if="${hasQuery}" th:value="${q}">
   <input type="hidden" name="page" th:value="${pageNumber}">
   <input type="hidden" name="source" th:if="${selected != null}" th:value="${selected}">
+  <input type="hidden" name="layout" th:if="${layoutQuery != null}" th:value="${layoutQuery}">
   <button class="button--small button--ghost" th:classappend="${currentValue} ? 'is-set'"
           th:text="${label}"></button>
 </form>
+<section th:fragment="readerFragment"
+         th:attr="data-reader-id=${article.item.id},data-article-language=${article.item.language}">
+  <h2 data-reader-title th:text="${article.item.title ?: 'Bài không có tiêu đề'}"></h2>
+  <p data-reader-publisher th:text="${article.item.publisher}"></p>
+  <p data-reader-excerpt th:text="${article.item.excerpt}"></p>
+  <a data-reader-original th:unless="${demo}" th:href="${article.item.originalUrl}"
+     rel="noopener noreferrer">Bài gốc ↗</a>
+  <div th:replace="~{fragments/article :: articleBody}"></div>
+</section>
 <div th:fragment="articleBody" class="article-body" th:attr="data-excerpt=${article.showExcerpt}">
   <th:block th:each="block : ${article.blocks}" th:switch="${block.kind}">
     <figure th:case="'image'">

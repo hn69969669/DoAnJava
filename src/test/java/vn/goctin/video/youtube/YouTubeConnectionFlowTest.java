@@ -125,7 +125,7 @@ class YouTubeConnectionFlowTest {
         assertThat(Jsoup.parse(get("/?q=PUBG")).select(".clip")).hasSize(2);
 
         if ("true".equals(System.getenv("GOCTIN_TEST_BROWSERS"))) {
-            var check = new ProcessBuilder("python", "Others/automation/check_video_choices.py", Integer.toString(port))
+            var check = new ProcessBuilder("python", "tools/browser-checks/check_video_choices.py", Integer.toString(port))
                 .redirectErrorStream(true).start();
             try {
                 assertThat(check.waitFor(100, TimeUnit.SECONDS)).isTrue();

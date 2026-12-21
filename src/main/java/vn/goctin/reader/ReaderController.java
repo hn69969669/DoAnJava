@@ -77,7 +77,7 @@ class ReaderController {
     @GetMapping("/items/{id}/read")
     String read(@PathVariable long id, @RequestParam(defaultValue = "feed") String view,
                 @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Long source,
-                @RequestParam(defaultValue = "") String q, Model model) {
+                @RequestParam(defaultValue = "") String q, @RequestParam(required = false) String layout, Model model) {
         if (q.length() > 120 || page < 0 || page > 10_000) throw new InvalidInputException();
         var target = ArticleList.fromForm(view);
         boolean session = "session".equals(view);
@@ -91,9 +91,16 @@ class ReaderController {
         model.addAttribute("inSession", session);
         model.addAttribute("selected", target == ArticleList.FEED ? source : null);
         model.addAttribute("pageNumber", page);
+        if (!session && target == ArticleList.FEED) model.addAttribute("layoutQuery", ReaderLayout.explicitQuery(layout));
         model.addAttribute("q", q);
         model.addAttribute("hasQuery", !q.isBlank());
         return "reader/article";
+    }
+
+    @GetMapping(value = "/items/{id}/reader-fragment", produces = "text/html")
+    String readerFragment(@PathVariable long id, Model model) {
+        model.addAttribute("article", reader.read(id));
+        return "fragments/article :: readerFragment";
     }
 
     @GetMapping(value = "/items/{id}/body", headers = "X-Reader-Fragment=1")
@@ -116,28 +123,41 @@ class ReaderController {
 
     @GetMapping("/")
     String feed(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Long source,
-                @RequestParam(defaultValue = "") String q, Model model, jakarta.servlet.http.HttpServletRequest request) {
+                @RequestParam(defaultValue = "") String q, @RequestParam(required = false) String layout,
+                Model model, jakarta.servlet.http.HttpServletRequest request) {
         q = q.strip();
         if (q.length() > 120) throw new InvalidInputException();
         model.addAttribute("q", q);
+        var mode = ReaderLayout.select(layout);
         var saved = rules.selection();
-        var youtubeRules = saved.youtubeRules();
+        model.addAttribute("feedLayout", mode.query());
+        model.addAttribute("layoutQuery", ReaderLayout.explicitQuery(layout));
+        model.addAttribute("layoutRequested", layout != null);
+        model.addAttribute("showFeedArticles", mode.showsArticles());
+        model.addAttribute("showFeedVideos", mode.showsVideos());
+        model.addAttribute("feedPageNumber", Math.clamp(page, 0, 10_000));
         model.addAttribute("hasSavedFilter", !saved.rules().isEmpty());
+        model.addAttribute("topicExamples", TopicSuggestions.examples());
         model.addAttribute("filterScope", saved.scope().name());
-        model.addAttribute("interests", rules.text(youtubeRules, "INCLUDE"));
-        model.addAttribute("page", feed.page(page, source, false, q, saved.rssRules()));
-        boolean personal = videos.personal() && vn.goctin.video.VideoOrigin.local(request);
-        if (personal) model.addAttribute("clipsPage", choices.page("for-you", "", q, 6, java.util.Set.of()));
-        model.addAttribute("personal", personal);
-        // Keep manually added channels in the Video library, not in the subscriptions feed.
-        var recentVideos = personal ? List.of() : videos.recentVideos(youtubeRules);
-        model.addAttribute("videos", recentVideos);
-        model.addAttribute("youtubeFilterActive", !youtubeRules.isEmpty());
-        model.addAttribute("youtubeFilterEmpty", !personal && !youtubeRules.isEmpty()
-            && recentVideos.isEmpty() && videos.hasAvailableVideos());
+        if (mode.showsArticles()) {
+            model.addAttribute("page", feed.page(page, source, false, q, saved.rssRules()));
+            model.addAttribute("rssProgress", rss.status());
+        }
+        if (mode.showsVideos()) {
+            var youtubeRules = saved.youtubeRules();
+            model.addAttribute("interests", rules.text(youtubeRules, "INCLUDE"));
+            boolean personal = videos.personal() && vn.goctin.video.VideoOrigin.local(request);
+            if (personal) model.addAttribute("clipsPage", choices.page("for-you", "", q, 6, java.util.Set.of()));
+            model.addAttribute("personal", personal);
+            // Keep manually added channels in the Video library, not in the subscriptions feed.
+            var recentVideos = personal ? List.of() : videos.recentVideos(youtubeRules);
+            model.addAttribute("videos", recentVideos);
+            model.addAttribute("youtubeFilterActive", !youtubeRules.isEmpty());
+            model.addAttribute("youtubeFilterEmpty", !personal && !youtubeRules.isEmpty()
+                && recentVideos.isEmpty() && videos.hasAvailableVideos());
+        }
         model.addAttribute("selected", source);
         model.addAttribute("followedSources", subscriptions.followedTargets());
-        model.addAttribute("rssProgress", rss.status());
         return ArticleList.FEED.render(model);
     }
 
@@ -157,7 +177,9 @@ class ReaderController {
     }
 
     @GetMapping("/filters")
-    String filters(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="all") String view, Model model) {
+    String filters(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="all") String view,
+                   @RequestParam(required=false) String[] topics,
+                   @RequestParam(defaultValue="include") String destination, Model model) {
         var saved = rules.selection();
         var selection = saved.rules();
         var scope = saved.scope();
@@ -168,10 +190,24 @@ class ReaderController {
         var exclude = filterGroup("EXCLUDE", "Loại trừ", selection);
         model.addAttribute("activeRules", !selection.isEmpty());
         model.addAttribute("filterGroups", List.of(include, exclude));
-        model.addAttribute("include", model.containsAttribute("draftInclude")
-            ? model.getAttribute("draftInclude") : String.join("\n", include.phrases()));
-        model.addAttribute("exclude", model.containsAttribute("draftExclude")
-            ? model.getAttribute("draftExclude") : String.join("\n", exclude.phrases()));
+        if (model.containsAttribute("draftInclude")) {
+            model.addAttribute("include", model.getAttribute("draftInclude"));
+            model.addAttribute("exclude", model.getAttribute("draftExclude"));
+        } else {
+            var draft = TopicSuggestions.apply(String.join("\n", include.phrases()),
+                String.join("\n", exclude.phrases()), topics, destination);
+            model.addAttribute("include", draft.include());
+            model.addAttribute("exclude", draft.exclude());
+            model.addAttribute("selectedTopic", draft.topic());
+            model.addAttribute("suggestionDestination", destination);
+            if (draft.topic() != null) {
+                var target = "exclude".equals(destination) ? "Loại trừ" : "Muốn xem";
+                model.addAttribute("topicDraftMessage", draft.added() > 0
+                    ? "Đã thêm " + draft.added() + " từ khóa vào bản nháp " + target
+                        + ". Chưa áp dụng; bấm Lưu và xem thử để lưu."
+                    : "Không có từ khóa mới để thêm; bộ lọc đã lưu không thay đổi.");
+            }
+        }
         boolean excludedOnly = "excluded".equals(view);
         model.addAttribute("previewView", excludedOnly ? "excluded" : "all");
         model.addAttribute("excludedOnly", excludedOnly);
@@ -223,13 +259,15 @@ class ReaderController {
     String state(@PathVariable long id, @RequestParam String field, @RequestParam boolean value,
                  @RequestParam(defaultValue = "feed") String view, @RequestParam(defaultValue = "0") int page,
                  @RequestParam(required = false) Long source, @RequestParam(defaultValue = "") String q,
-                 RedirectAttributes redirect) {
+                 @RequestParam(required = false) String layout, RedirectAttributes redirect) {
         if (q.length() > 120 || page < 0 || page > 10_000) throw new InvalidInputException();
         states.set(id, field, value);
         var target = ArticleList.fromForm(view);
         if (!q.isBlank()) redirect.addAttribute("q", q);
         if (page > 0) redirect.addAttribute("page", page);
         if (target == ArticleList.FEED && source != null) redirect.addAttribute("source", source);
+        var layoutQuery = ReaderLayout.explicitQuery(layout);
+        if (target == ArticleList.FEED && layoutQuery != null) redirect.addAttribute("layout", layoutQuery);
         return "redirect:" + target.path;
     }
 }

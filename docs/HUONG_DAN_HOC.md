@@ -52,16 +52,13 @@ Mục tiêu: phân biệt **bài viết** với **lần xuất hiện của bài
 ## Tự nghiệm thu và chuẩn bị bảo vệ
 
 ```powershell
-# Database tạm, cổng tự chọn, không dùng khóa API:
-python Others/automation/verify.py
-# Sau khi dependencies đã có trong cache:
-python Others/automation/verify.py --offline
-python -m unittest discover -s Others/automation -p 'test_*.py'
-# Tùy chọn: cùng quy trình kiểm tra và một lượt gọi 4 RSS công khai:
-python Others/automation/verify.py --offline --live-rss
+# JDK 21; test dùng stub hoặc dữ liệu mẫu, cổng và H2 riêng.
+.\mvnw.cmd verify
+# Chỉ dùng -o khi Maven và phụ thuộc đã nằm trong cache.
+.\mvnw.cmd -o verify
 ```
 
-`--offline` áp dụng cho Maven. Chỉ khi thêm `--live-rss` thì verifier mới thử gọi các báo thật. Không có cờ nào trên đây gọi API YouTube/Reddit/X. Hai DB demo và thường nằm riêng; verifier dùng DB tạm, không sửa dữ liệu đang dùng. Không sửa SQL migration đã áp dụng; khi cần đổi lược đồ thì tạo migration tiếp theo.
+Trên Linux/macOS dùng `./mvnw verify`. Kết quả nghiệm thu không mạng không thay thế lượt thử với báo, tài khoản Google hoặc giọng đọc thật. Xem [checklist duy trì](maintenance/CHECKLIST.md) trước khi thử các tích hợp thật. Khi thay lược đồ, thêm migration mới; không sửa tệp đã được áp dụng.
 
 **Demo 3 phút:** (1) Đồng bộ hai nguồn mẫu hai lần, chỉ bài chung và hai nhãn nguồn. (2) Lọc Java, loại khuyến mãi; mở xem thử để giải thích. (3) Lưu một bài và bắt đầu phiên đọc; mô tả giới hạn theo số bài đủ điều kiện. (4) Nếu còn thời gian, mở trang Video mẫu hoặc chuyển sang profile thường để thử một RSS thật đã kiểm tra trước buổi trình bày.
 

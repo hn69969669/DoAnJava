@@ -58,12 +58,14 @@ class SourceController {
 
     @PostMapping("/sources/refresh-home")
     String refreshHome(@RequestParam(required = false) Long source, @RequestParam(defaultValue = "") String q,
-                       RedirectAttributes redirect) {
+                       @RequestParam(required = false) String layout, RedirectAttributes redirect) {
         String notice = sync.start(null);
         if (!notice.isEmpty()) redirect.addFlashAttribute("notice", notice);
         if (source != null && subscriptions.followed().contains(source)) redirect.addAttribute("source", source);
         q = q.strip();
         if (!q.isEmpty() && q.length() <= 120) redirect.addAttribute("q", q);
+        var layoutQuery = vn.goctin.reader.ReaderLayout.explicitQuery(layout);
+        if (layoutQuery != null) redirect.addAttribute("layout", layoutQuery);
         return "redirect:/";
     }
 
