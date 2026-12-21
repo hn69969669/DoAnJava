@@ -303,9 +303,10 @@ class PackagingToolTest {
     }
 
 
-    @Test void checksBothLegacyLayoutsWithoutExecutingPython() throws IOException {
-        for (boolean oldest : List.of(false, true)) {
-            Path archive = home.resolve("legacy-" + oldest + ".zip");
+    @Test void checksHistoricalLayoutsWithoutExecutingPython() throws IOException {
+        for (String layout : List.of("original", "others", "maven", "mixed")) {
+            boolean oldest = layout.equals("original");
+            Path archive = home.resolve("legacy-" + layout + ".zip");
             var entries = new TreeMap<String, byte[]>();
             entries.put(DongGoiNhom.JAR, Files.readAllBytes(stage.resolve("target").resolve(DongGoiNhom.JAR)));
             var required = new TreeSet<>(DongGoiNhom.REQUIRED);
@@ -313,7 +314,10 @@ class PackagingToolTest {
             required.add(oldest ? "automation/verify.py" : "Others/automation/verify.py");
             required.add(oldest ? "automation/backlog.json" : "Others/automation/backlog.json");
             required.add("PROMPT_TU_DONG.txt");
-            if (!oldest) required.add("Others/tests/resources/application-test.yml");
+            if (layout.equals("others") || layout.equals("mixed"))
+                required.add("Others/tests/resources/application-test.yml");
+            if (layout.equals("maven") || layout.equals("mixed"))
+                required.add("src/test/resources/application-test.yml");
             var aliases = DongGoiNhom.aliases(true, oldest);
             required.addAll(aliases.keySet());
             for (String name : required) {
@@ -327,7 +331,12 @@ class PackagingToolTest {
             try (var zip = new ZipOutputStream(Files.newOutputStream(archive))) {
                 for (var pair : entries.entrySet()) zip(zip, pair.getKey(), pair.getValue());
             }
-            assertEquals(entries.size() - 1, DongGoiNhom.checkBundle(archive, null).files());
+            if (layout.equals("mixed")) {
+                assertTrue(assertThrows(IllegalArgumentException.class,
+                        () -> DongGoiNhom.checkBundle(archive, null)).getMessage().contains("trộn thư mục"));
+            } else {
+                assertEquals(entries.size() - 1, DongGoiNhom.checkBundle(archive, null).files());
+            }
         }
     }
 

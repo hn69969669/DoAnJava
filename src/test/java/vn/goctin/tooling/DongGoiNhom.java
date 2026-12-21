@@ -391,7 +391,16 @@ public class DongGoiNhom {
             if (legacy) {
                 required.removeAll(Set.of(HELPER, GUIDE, "src/test/resources/application-test.yml"));
                 required.add(oldest ? "automation/verify.py" : "Others/automation/verify.py");
-                if (!oldest) required.add("Others/tests/resources/application-test.yml");
+                if (!oldest) {
+                    String mavenProfile = "src/test/resources/application-test.yml";
+                    String priorProfile = "Others/tests/resources/application-test.yml";
+                    boolean mavenLayout = entries.containsKey("source/" + mavenProfile);
+                    require(entries.keySet().stream().noneMatch(name -> mavenLayout
+                                    ? name.startsWith("source/Others/tests/java/") || name.startsWith("source/Others/tests/resources/")
+                                    : name.startsWith("source/src/test/")),
+                            "Gói trộn thư mục kiểm thử.");
+                    required.add(mavenLayout ? mavenProfile : priorProfile);
+                }
                 required.addAll(aliases.keySet());
             }
             require(entries.keySet().containsAll(Set.of(JAR, MANIFEST)) && entries.keySet().containsAll(aliases.values())

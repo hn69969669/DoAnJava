@@ -1,0 +1,13 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[windows]
+CHAY_DEMO goctin.v2.demo.mac-dinh.
+PASS busy port refused
+Checked 10 pages and 3 layouts at 22px x 320/390/768/1280
+CHAY_THUONG goctin.v2.normal.mac-dinh.
+PASS first visit, dark theme persistence, API save/remove
+MO_GOC_TIN_CA_NHAN goctin.v2.personal.youtube-ca-nhan.
+PASS first visit, dark theme persistence, API save/remove
+PASS portable data path
+CHAY_DEMO goctin.v2.demo.mac-dinh.
+Restart OK
+PASS launch modes, session, Escape, font isolation

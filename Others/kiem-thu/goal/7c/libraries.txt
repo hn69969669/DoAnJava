@@ -1,0 +1,9 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[libraries]
+PASS: concurrent libraries, distinct cookies and storage keys, four DBs, state survived restart.
+[restart]
+legacy 2366d775889e31386a1099b8c8db80ed5d06dec015657aec5585bbe002d770da
+current ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+PASS CSRF, repeat action, archive and 2/6 on restart ['1000025', '1000024', '1000023', '1000022', '1000021', '1000020']
+PASS legacy demo reopened on separate H2
+PASS conflicts refused before touching unknown library

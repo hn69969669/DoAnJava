@@ -1,0 +1,7 @@
+SHA-256 c75ef4ca86294da5f527d080951228321029a04bd251355b4c154f8a9b16acee
+[final-filters]
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar c75ef4ca86294da5f527d080951228321029a04bd251355b4c154f8a9b16acee
+PASS demo noJS saved scope, RSS vs YouTube, Java vs JavaScript, remove rule
+PASS Vietnamese 403, link back, draft absent, saved rules unchanged
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar c75ef4ca86294da5f527d080951228321029a04bd251355b4c154f8a9b16acee
+PASS VnExpress, aborted request, original, retry, scroll after history reload

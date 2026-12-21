@@ -1,0 +1,130 @@
+{
+  "timestamp_utc": "2026-12-19T18:51:41.367682+00:00",
+  "jar_sha256": "2366d775889e31386a1099b8c8db80ed5d06dec015657aec5585bbe002d770da",
+  "repetitions": 3,
+  "rss": {
+    "fast": {
+      "p95_ms": 1318.1,
+      "timeouts": 0,
+      "samples_ms": [
+        1318.1,
+        828.2,
+        1087.3
+      ],
+      "median_ms": 1087.3,
+      "min_ms": 828.2,
+      "max_ms": 1318.1
+    },
+    "250ms_each": {
+      "p95_ms": 2373.6,
+      "timeouts": 0,
+      "samples_ms": [
+        2373.6,
+        1730.6,
+        1537.0
+      ],
+      "median_ms": 1730.6,
+      "min_ms": 1537.0,
+      "max_ms": 2373.6
+    },
+    "one_slow": {
+      "p95_ms": 2510.0,
+      "timeouts": 0,
+      "samples_ms": [
+        2510.0,
+        2368.0,
+        2425.0
+      ],
+      "median_ms": 2425.0,
+      "min_ms": 2368.0,
+      "max_ms": 2510.0
+    },
+    "one_timeout": {
+      "p95_ms": 10508.2,
+      "timeouts": 0,
+      "samples_ms": [
+        10508.2
+      ],
+      "median_ms": 10508.2,
+      "min_ms": 10508.2,
+      "max_ms": 10508.2
+    },
+    "concurrent_read": {
+      "feed_ms": 244.7,
+      "sync_ms": 2818.2
+    },
+    "background": {
+      "response_ms": 41.9,
+      "observed_done_ms": 2827.8653000015765
+    }
+  },
+  "feed": {
+    "15000": {
+      "no_filter": {
+        "p95_ms": 155.7,
+        "timeouts": 0,
+        "samples_ms": [
+          155.2,
+          155.7,
+          150.6
+        ],
+        "median_ms": 155.2,
+        "min_ms": 150.6,
+        "max_ms": 155.7,
+        "cards": 20
+      },
+      "common": {
+        "p95_ms": 319.8,
+        "timeouts": 0,
+        "samples_ms": [
+          319.8,
+          226.8,
+          275.5
+        ],
+        "median_ms": 275.5,
+        "min_ms": 226.8,
+        "max_ms": 319.8,
+        "cards": 20
+      },
+      "rare": {
+        "p95_ms": 304.3,
+        "timeouts": 0,
+        "samples_ms": [
+          304.3,
+          229.6,
+          230.3
+        ],
+        "median_ms": 230.3,
+        "min_ms": 229.6,
+        "max_ms": 304.3,
+        "cards": 20
+      },
+      "no_match": {
+        "p95_ms": 214.7,
+        "timeouts": 0,
+        "samples_ms": [
+          214.7,
+          131.8,
+          121.0
+        ],
+        "median_ms": 131.8,
+        "min_ms": 121.0,
+        "max_ms": 214.7,
+        "cards": 0
+      },
+      "rare_page_2": {
+        "p95_ms": 151.9,
+        "timeouts": 0,
+        "samples_ms": [
+          151.9,
+          126.0,
+          147.5
+        ],
+        "median_ms": 147.5,
+        "min_ms": 126.0,
+        "max_ms": 151.9,
+        "cards": 10
+      }
+    }
+  }
+}

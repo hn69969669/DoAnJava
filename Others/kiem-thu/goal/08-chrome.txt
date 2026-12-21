@@ -1,0 +1,25 @@
+SHA-256 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+
+[chrome2]
+Browser 159.0.8154.112
+MO_GOC_TIN_CA_NHAN .\target\goc-tin-0.1.0-SNAPSHOT.jar 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+personal JS 10 routes x 4 widths 0 errors so far
+personal noJS 10 routes x 4 widths 0 errors so far
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+normal JS 10 routes x 4 widths 0 errors so far
+normal noJS 10 routes x 4 widths 0 errors so far
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+PASS alternate path search, toggle, saved list
+demo JS 13 routes x 4 widths 0 errors so far
+PASS alternate path search, toggle, saved list
+demo noJS 13 routes x 4 widths 0 errors so far
+PASS isolated profiles, route/CSRF/layout matrix, keyboard and history
+
+[web2]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar 24d7342732c99e20236eed024eb6fefdc0e6cfb2bdcd70416878efcd9f08cc8b
+159.0.8154.112
+PASS blocked external player, fallback, close
+PASS NASA, translation disabled, original link. Local English voices 3
+Web Speech speaking True
+PASS simulated no voice
+PASS VnExpress, aborted request, original, retry, scroll after history reload

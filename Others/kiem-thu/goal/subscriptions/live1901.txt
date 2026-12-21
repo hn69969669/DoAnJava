@@ -1,0 +1,20 @@
+SHA-256 e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+[profiles]
+159.0.4402.55 159.0.8154.112
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS normal, channels 7 clips 350 Edge save -> Chrome no JS hide -> Edge both flags
+MO_GOC_TIN_CA_NHAN .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS personal, same subscriptions and same video, neither flag inherited
+PASS two distinct temporary H2 files
+[rss]
+2026-12-20T12:04:28.975911+00:00 .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+{"source": "VnExpress", "id": "1", "sync": [true, true], "counts": [60, 60], "common": 60, "stable": true, "original": true, "paragraphs": 20, "fallback": false, "excerpt": true, "example_id": "1", "pass": true}
+{"source": "Báo Thanh Niên", "id": "2", "sync": [true, true], "counts": [50, 50], "common": 50, "stable": true, "original": true, "paragraphs": 12, "fallback": false, "excerpt": true, "example_id": "61", "pass": true}
+{"source": "Báo Dân trí", "id": "3", "sync": [true, true], "counts": [100, 100], "common": 100, "stable": true, "original": true, "paragraphs": 53, "fallback": false, "excerpt": true, "example_id": "111", "pass": true}
+{"source": "Báo Nhân Dân", "id": "4", "sync": [true, true], "counts": [50, 50], "common": 50, "stable": true, "original": true, "paragraphs": 26, "fallback": false, "excerpt": true, "example_id": "211", "pass": true}
+{"source": "NASA", "id": "5", "sync": [true, true], "counts": [10, 10], "common": 10, "stable": true, "original": true, "paragraphs": 0, "fallback": true, "excerpt": true, "example_id": "261", "pass": true}
+{"source": "NIST", "id": "6", "sync": [true, true], "counts": [40, 40], "common": 40, "stable": true, "original": true, "paragraphs": 0, "fallback": true, "excerpt": true, "example_id": "271", "pass": true}
+{"source": "NOAA", "id": "7", "sync": [true, true], "counts": [10, 10], "common": 10, "stable": true, "original": true, "paragraphs": 0, "fallback": true, "excerpt": true, "example_id": "311", "pass": true}
+[translation]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS stub only, NASA title + summary, Edge bilingual dialog

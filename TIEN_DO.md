@@ -12,3 +12,8 @@
 - Sau khi có đợt kiểm tra CI trên đúng commit, đối chiếu hai hệ điều hành rồi mới nhập nhánh chính. Tỷ lệ chính thức là số GitHub cập nhật trên nhánh mặc định; phép đếm byte của nhánh thử không thay thế số đó.
 
 [Lịch sử nghiệm thu cũ](docs/lich-su/nhat-ky-2026-12.md) · [Checklist](docs/maintenance/CHECKLIST.md)
+
+## Bằng chứng đã có trên nhánh chính trước khi hợp nhất
+
+- [Nghiệm thu gói chạy độc lập](docs/ban-giao/NGHIEM_THU_20261220.md), [ma trận câu hỏi bảo vệ](docs/BAO_VE_GOAL.md) và [log kiểm thử các mốc](Others/kiem-thu/goal/).
+- Commit [48fc107](https://github.com/hn69969669/DoAnJava/commit/48fc1075737e4968f5d362dd8ab1573f8b04a6de) ghi nhận 133 kiểm thử Java trên Windows và giới hạn 30 giây cho tiến trình PowerShell DPAPI. Đây là bằng chứng cho bản cũ, không phải kết quả của bản hợp nhất.

@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng và nghiệm thu
 
-Sau bản nộp, theo [kế hoạch A–G](https://chatgpt.com/space/page_eeadea37c9b88191b90f7ba7d0df9c66). [Kết quả theo JAR](../Others/kiem-thu/hop-nhat/NGHIEM_THU.md) ghi riêng phần chờ điều kiện.
+Sau bản nộp, xem [biên bản gói chạy 20/12](ban-giao/NGHIEM_THU_20261220.md) và [biên bản bản 7c](../Others/kiem-thu/goal/7c/NGHIEM_THU.md) (nhật ký hợp nhất cũ trong `Others/kiem-thu/hop-nhat/` chỉ lưu cục bộ).
 
 Một mốc chỉ chuyển sang hoàn thành khi có lệnh chạy, hành vi quan sát được và mục cập nhật trong `TIEN_DO.md`. Chọn thời lượng theo hạn nộp thực tế. M1–M3 là ba lượt giao việc cho AI có thể kiểm tra độc lập. Ưu tiên M1, M2 và phiên đọc của M3 nếu lịch ngắn.
 

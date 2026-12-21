@@ -1,0 +1,8 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+PASS Edge JS -> Chrome no JS -> Edge import preview, original retained 159.0.4402.55 159.0.8154.112
+[INFO] Tests run: 126, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-20T10:35:41+07:00
+PASS M0–M4: packaged JAR, demo RSS x2, filter/error, saved, session across restart, videos x2.
+PASS M4/M5 gates: isolated normal DB, no YouTube key, M5 explicitly disabled.
+182 files in BOOT-INF/classes matched target/classes

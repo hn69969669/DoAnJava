@@ -1,6 +1,6 @@
 # Nguồn và cách tích hợp
 
-Bản hợp nhất 19/12 đã thử bốn RSS trên H2 tạm. Xem [bài mẫu và số đoạn](../Others/kiem-thu/hop-nhat/live-rss.txt). Chế độ personal đọc kênh đăng ký theo lô tối đa 10 kênh, chỉ đối chiếu khi danh sách đầy đủ. Cả thường và cá nhân đều có thể dùng cùng kết nối Google chỉ đọc của tài khoản Windows khi chạy tại 127.0.0.1. Demo và test không dùng kho quyền Windows. H2 và lựa chọn Xem sau, Đã ẩn tách theo hồ sơ. Xem [lần kiểm tra trên bản 7c trước khi đổi phạm vi](../Others/kiem-thu/goal/7c/NGHIEM_THU.md). [Thiết lập](ban-giao/HUONG_DAN_HOP_NHAT.md).
+Bản hợp nhất 19/12 đã thử bốn RSS trên H2 tạm. Xem [bài mẫu và số đoạn](../Others/kiem-thu/goal/subscriptions/live1901.txt). Chế độ personal đọc kênh đăng ký theo lô tối đa 10 kênh, chỉ đối chiếu khi danh sách đầy đủ. Cả thường và cá nhân đều có thể dùng cùng kết nối Google chỉ đọc của tài khoản Windows khi chạy tại 127.0.0.1. Demo và test không dùng kho quyền Windows. H2 và lựa chọn Xem sau, Đã ẩn tách theo hồ sơ. Xem [lần kiểm tra trên bản 7c trước khi đổi phạm vi](../Others/kiem-thu/goal/7c/NGHIEM_THU.md). [Thiết lập](ban-giao/HUONG_DAN_HOP_NHAT.md).
 
 Đối chiếu danh mục và tài liệu chính thức ngày 09/12/2026. Các mục RSS đã có đường dẫn từ nhà xuất bản. Việc HTTP trả XML đúng, parser đọc được và dữ liệu mới xuất hiện cần được xác minh trong lúc triển khai.
 

@@ -1,0 +1,23 @@
+SHA-256 e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+[appvoice]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+Ready for disposable app process tree only
+NASA, Chrome, speaking True
+Observed ['start', 'boundary']
+frames=302526, peak=32279
+[appvideo]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS real discovery subset, saved client, no legacy controls 7 350
+PASS channel selection
+Ready for disposable app process tree only
+PASS next, autoplay off, original and close. PLAYING count 1
+samples above 128: 432273
+frames=654885, peak=32302
+[video]
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar e5f561659ef62f9c5426365d7b86dd3e367fccf21d2a36679855ac2578c0217d
+PASS real discovery subset, saved client, no legacy controls 7 350
+PASS channel selection
+PASS one manual refresh and cooldown
+Ready for disposable app process tree only
+PASS next, autoplay off, original and close. PLAYING count 1
+frames=665469, peak=1

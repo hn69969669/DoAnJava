@@ -8,3 +8,5 @@ Thư mục này dành cho **ma trận nghiệm thu và bằng chứng cũ**, kh�
 - [Cách đóng gói](../tools/release/README.md): công cụ Java 21 tạo và đối chiếu ZIP.
 
 Test Java và JavaScript nằm ở `src/test/`. Báo cáo Maven nằm dưới `target/`, không đưa lên Git.
+
+- [Hướng dẫn thành viên](huong-dan-thanh-vien.md), [nghiệm thu gói chạy](../docs/ban-giao/NGHIEM_THU_20261220.md) và [bằng chứng các mốc trước](kiem-thu/goal/). Các log cũ ghi đúng tên công cụ tại thời điểm thử, không phải lệnh cho bản hiện tại.

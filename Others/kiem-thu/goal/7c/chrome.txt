@@ -1,0 +1,15 @@
+SHA-256 ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+[chrome-final]
+Browser 159.0.8154.112
+MO_GOC_TIN_CA_NHAN .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+personal JS 10 routes x 4 widths 0 errors so far
+personal noJS 10 routes x 4 widths 0 errors so far
+CHAY_THUONG .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+normal JS 10 routes x 4 widths 0 errors so far
+normal noJS 10 routes x 4 widths 0 errors so far
+CHAY_DEMO .\target\goc-tin-0.1.0-SNAPSHOT.jar ea5031cca2f4f95c4ea866e49795543662f498cf63b1eeeb1db954ba003b2b20
+PASS alternate path search, toggle, saved list
+demo JS 13 routes x 4 widths 0 errors so far
+PASS alternate path search, toggle, saved list
+demo noJS 13 routes x 4 widths 0 errors so far
+PASS isolated profiles, route/CSRF/layout matrix, keyboard and history
